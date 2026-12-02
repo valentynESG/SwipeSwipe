@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+case "${1:-kit}" in
+  kit)
+    command -v python3 >/dev/null || { echo "Python 3 required" >&2; exit 2; }
+    for f in scripts/check scripts/bootstrap scripts/doctor; do bash -n "$f"; done
+    exec python3 scripts/verify.py ;;
+  lint|build|unit|ci) mode=$1 ;;
+  *) echo "Usage: $0 {kit|lint|build|unit|ci}" >&2; exit 2 ;;
+esac
+project=apps/ios/SwipeSwipe.xcodeproj
+[[ -f "$project/project.pbxproj" ]] || { echo 'Missing S00 prerequisite: shared SwipeSwipe Xcode project.' >&2; exit 2; }
+[[ "$(uname -s)" == Darwin ]] || { echo 'Xcode on macOS required.' >&2; exit 2; }
+command -v xcodebuild >/dev/null || { echo 'Select an installed Xcode first.' >&2; exit 2; }
+if [[ "$mode" == lint ]]; then exec xcrun swift-format lint --strict --recursive --configuration .swift-format apps/ios; fi
+if [[ "$mode" == ci && "${GITHUB_ACTIONS:-}" != true ]]; then echo 'Integration and UI tests run only in GitHub CI.' >&2; exit 2; fi
+: "${SIMULATOR_UDID:?Select an available simulator from xcrun simctl list devices available}"
+[[ ! -L .local ]] || { echo "Refusing symlinked .local" >&2; exit 2; }
+args=(-project "$project" -scheme SwipeSwipe -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -derivedDataPath "$PWD/.local/DerivedData" -clonedSourcePackagesDirPath "$PWD/.local/packages" CODE_SIGNING_ALLOWED=NO)
+case "$mode" in
+  build) exec xcodebuild "${args[@]}" build ;;
+  unit) exec xcodebuild "${args[@]}" test -only-testing:SwipeSwipeUnitTests ;;
+  ci)
+    for suite in SwipeSwipeUnitTests SwipeSwipeIntegrationTests SwipeSwipeUITests; do
+      xcodebuild "${args[@]}" test "-only-testing:$suite"
+    done ;;
+esac

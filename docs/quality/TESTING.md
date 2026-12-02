@@ -1,0 +1,7 @@
+# Evidence and test boundaries
+
+XCTest for unit and platform targets, XCUITest for UI. S00 creates SwipeSwipeUnitTests, SwipeSwipeIntegrationTests and SwipeSwipeUITests in shared scheme SwipeSwipe. Commit synthetic assets generated for the suite; independent stores and injectable clock/IDs. Local unit tests cannot import Photos or drive UI. CI platform tests seed/read synthetic simulator Photos, mint a temporary asset, set and refetch favorite, delete and verify the receipt. Keep fake failure injection for timing and user cancellation where OS automation is unreliable. Preconfigure CI test privacy only for seeded app/simulator; system consent semantics also require device evidence. A failed setup must fail the test, not turn into a skip.
+ 
+For every COVERAGE row record build, suite/case, CI URL and assertions. Unit red -> green -> refactor locally; mark integration red unobserved when appropriate. Release needs all cases, device permission transitions, process termination during commit, limited access, cloud-only preview, Live/RAW, external edits, size unknown, migration failure, consent cancellation, VO and reduced motion. Never delete personal items during tests. Document iOS/system prompt variations. Keep local device manual checks distinct from automated integration/E2E.
+ 
+Before release inspect shipping entitlements, linked dependencies and source networking; use real device traffic attribution and test offline first launch. Attach anonymized timings and known limitations. No release with unexplained missing evidence.

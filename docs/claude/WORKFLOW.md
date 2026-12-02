@@ -1,0 +1,9 @@
+# Execution and resume
+
+Coordinator reads stage, approval blob, product choices and checkpoint; passes workers only relevant rules, scope and acceptance IDs. Primary session coordinates, edits shared Xcode manifests, configs and lockfiles, owns Git and integrates. Use sequential mode by default. Up to two workers only when paths and tests are independent; freeze both before integration. No worker Git, recursive delegation or writes outside assignment. Reviewer reads diff supplied by coordinator, active spec and evidence. Return severity, requirement, reproduction, proposed fix and verification. Re-review corrected findings.
+ 
+Feature/<stage>-<slug> (use lowercase feature/ prefix) -> dev -> stage -> prod; owner reviews and merges each promotion, tags reviewed release. Aim for one integrated feature commit, separate CI repairs allowed, squash on merge. No history rewriting. No setup pushes unless authorized. CI is the final automated gate. Enable required kit and native jobs when shell exists; verify runner eligibility/billing and protection availability.
+ 
+Setup budget USD 20 total until a period is agreed. Use installed plan's available model, inherit by default. Record aggregate usage or “unavailable”, estimate conservatively and stop before additional spend if remaining allowance cannot be established. No automatic USD 100 increase. Limit repair attempts to two per same failure, then diagnose and record a new hypothesis or blocker. Cache primary sources; never rerun broad research each session. If a simulator is absent list available runtimes and select a compatible device with owner-approved cost; avoid spontaneous downloads.
+ 
+Checkpoint at every handoff: stage/revision/hash, remaining acceptance IDs, modified files, observed reds/greens, CI URL, blockers, permissions reference, spend and next exact command. On restart compare checkpoint against git status/diff and ledger; preserve existing edits.

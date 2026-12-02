@@ -1,0 +1,7 @@
+# First local session
+
+1. Extract the archive into a new directory. You may work directly in SwipeSwipe. For an existing Git checkout, inspect its current branch, dirty files, AGENTS.md and CLAUDE.md first. Keep both directories. From the extracted directory preview with `rsync -ani --ignore-existing ./ "/absolute/path/to/checkout/"`. Review name collisions separately with `diff -rq . "/absolute/path/to/checkout" `; merge those files intentionally. Remove the dry-run flag only for approved additions. Preserve existing ignores, CI, settings and dormant backend. Never extract over an existing checkout.
+2. In the chosen root run `./scripts/check kit`, then `./scripts/doctor`. The latter inventories paths without starting Xcode or Claude. Read docs/claude/PERMISSIONS.md before starting processes that maintain external state. If the kit is inside another repository, confirm the intended root before bootstrap.
+3. Review D01–D12 in docs/PRODUCT.md together. Approve only the exact stage revisions you want implemented. Separate approval covers enumerated host paths. Do not copy examples into the ledger as real approvals.
+4. Once Claude startup paths have been authorized, run `claude` from the repository root and paste FIRST_LOCAL_CLAUDE_PROMPT.md. Use the same session for discovery and decisions. After approval run `./scripts/bootstrap` and let Claude implement S00.
+5. For later sessions say “Implement the next approved stage.” See docs/status/CHECKPOINT.md for the current gate.

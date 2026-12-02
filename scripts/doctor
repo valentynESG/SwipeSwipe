@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+printf 'Workspace: %s\nHost: %s\n' "$(pwd -P)" "$(uname -sm)"
+command -v python3 >/dev/null || { echo "Python 3 required" >&2; exit 2; }
+python3 - <<'PY'
+from pathlib import Path
+import os, shutil
+for name in ('git','claude','xcodebuild','xcrun','swift','python3'):
+    exe = shutil.which(name)
+    print(name, Path(exe).resolve() if exe else 'unavailable')
+home = Path.home()
+for path in [Path(os.environ.get('CLAUDE_CONFIG_DIR', home/'.claude')),home/'.claude.json',home/'Library/Developer/CoreSimulator',home/'Library/Developer/Xcode']:
+    print('Candidate only; narrow before approval:', path.resolve())
+PY
+echo 'No host tools started. After path approval inspect claude --version, xcodebuild -version, xcrun swift --version, xcodebuild -showsdks and xcrun simctl list devices available.'

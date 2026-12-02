@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+./scripts/check kit
+if [[ -L .local ]]; then echo "Refusing symlinked .local directory" >&2; exit 2; fi
+mkdir -p .local
+echo 'Workspace prepared. S00 approval and host service-path approvals precede Xcode setup. See START_HERE.md.'

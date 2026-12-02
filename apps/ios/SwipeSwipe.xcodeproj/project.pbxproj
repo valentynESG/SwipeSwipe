@@ -1,0 +1,674 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000000000000000000001 /* SwipeSwipeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* SwipeSwipeApp.swift */; };
+		B10000000000000000000002 /* ShellContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* ShellContent.swift */; };
+		B10000000000000000000003 /* ShellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* ShellView.swift */; };
+		B10000000000000000000004 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* Theme.swift */; };
+		B10000000000000000000005 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 210000000000000000000001 /* Localizable.strings */; };
+		B20000000000000000000001 /* ShellUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* ShellUnitTests.swift */; };
+		B30000000000000000000001 /* ShellIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30000000000000000000001 /* ShellIntegrationTests.swift */; };
+		B40000000000000000000001 /* ShellUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000001 /* ShellUITests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C20000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 310000000000000000000001;
+			remoteInfo = SwipeSwipe;
+		};
+		C30000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 310000000000000000000001;
+			remoteInfo = SwipeSwipe;
+		};
+		C40000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 310000000000000000000001;
+			remoteInfo = SwipeSwipe;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		F10000000000000000000001 /* SwipeSwipeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeSwipeApp.swift; sourceTree = "<group>"; };
+		F10000000000000000000002 /* ShellContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellContent.swift; sourceTree = "<group>"; };
+		F10000000000000000000003 /* ShellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellView.swift; sourceTree = "<group>"; };
+		F10000000000000000000004 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		F10000000000000000000005 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		F20000000000000000000001 /* ShellUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellUnitTests.swift; sourceTree = "<group>"; };
+		F30000000000000000000001 /* ShellIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellIntegrationTests.swift; sourceTree = "<group>"; };
+		F40000000000000000000001 /* ShellUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellUITests.swift; sourceTree = "<group>"; };
+		610000000000000000000001 /* SwipeSwipe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SwipeSwipe.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		620000000000000000000001 /* SwipeSwipeUnitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SwipeSwipeUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		630000000000000000000001 /* SwipeSwipeIntegrationTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SwipeSwipeIntegrationTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		640000000000000000000001 /* SwipeSwipeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SwipeSwipeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		810000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		820000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		830000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		840000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		900000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				910000000000000000000001 /* SwipeSwipe */,
+				920000000000000000000001 /* SwipeSwipeUnitTests */,
+				930000000000000000000001 /* SwipeSwipeIntegrationTests */,
+				940000000000000000000001 /* SwipeSwipeUITests */,
+				900000000000000000000002 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		900000000000000000000002 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				610000000000000000000001 /* SwipeSwipe.app */,
+				620000000000000000000001 /* SwipeSwipeUnitTests.xctest */,
+				630000000000000000000001 /* SwipeSwipeIntegrationTests.xctest */,
+				640000000000000000000001 /* SwipeSwipeUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		910000000000000000000001 /* SwipeSwipe */ = {
+			isa = PBXGroup;
+			children = (
+				910000000000000000000002 /* App */,
+				910000000000000000000003 /* Domain */,
+				910000000000000000000004 /* Features */,
+				910000000000000000000006 /* Theme */,
+				910000000000000000000007 /* Resources */,
+			);
+			path = SwipeSwipe;
+			sourceTree = "<group>";
+		};
+		910000000000000000000002 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000001 /* SwipeSwipeApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		910000000000000000000003 /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000002 /* ShellContent.swift */,
+			);
+			path = Domain;
+			sourceTree = "<group>";
+		};
+		910000000000000000000004 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				910000000000000000000005 /* Shell */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		910000000000000000000005 /* Shell */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000003 /* ShellView.swift */,
+			);
+			path = Shell;
+			sourceTree = "<group>";
+		};
+		910000000000000000000006 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000004 /* Theme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		910000000000000000000007 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				210000000000000000000001 /* Localizable.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		920000000000000000000001 /* SwipeSwipeUnitTests */ = {
+			isa = PBXGroup;
+			children = (
+				F20000000000000000000001 /* ShellUnitTests.swift */,
+			);
+			path = SwipeSwipeUnitTests;
+			sourceTree = "<group>";
+		};
+		930000000000000000000001 /* SwipeSwipeIntegrationTests */ = {
+			isa = PBXGroup;
+			children = (
+				F30000000000000000000001 /* ShellIntegrationTests.swift */,
+			);
+			path = SwipeSwipeIntegrationTests;
+			sourceTree = "<group>";
+		};
+		940000000000000000000001 /* SwipeSwipeUITests */ = {
+			isa = PBXGroup;
+			children = (
+				F40000000000000000000001 /* ShellUITests.swift */,
+			);
+			path = SwipeSwipeUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		310000000000000000000001 /* SwipeSwipe */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 710000000000000000000001 /* Build configuration list for PBXNativeTarget "SwipeSwipe" */;
+			buildPhases = (
+				410000000000000000000001 /* Sources */,
+				810000000000000000000001 /* Frameworks */,
+				510000000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SwipeSwipe;
+			productName = SwipeSwipe;
+			productReference = 610000000000000000000001 /* SwipeSwipe.app */;
+			productType = "com.apple.product-type.application";
+		};
+		320000000000000000000001 /* SwipeSwipeUnitTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 720000000000000000000001 /* Build configuration list for PBXNativeTarget "SwipeSwipeUnitTests" */;
+			buildPhases = (
+				420000000000000000000001 /* Sources */,
+				820000000000000000000001 /* Frameworks */,
+				520000000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D20000000000000000000001 /* PBXTargetDependency */,
+			);
+			name = SwipeSwipeUnitTests;
+			productName = SwipeSwipeUnitTests;
+			productReference = 620000000000000000000001 /* SwipeSwipeUnitTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		330000000000000000000001 /* SwipeSwipeIntegrationTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 730000000000000000000001 /* Build configuration list for PBXNativeTarget "SwipeSwipeIntegrationTests" */;
+			buildPhases = (
+				430000000000000000000001 /* Sources */,
+				830000000000000000000001 /* Frameworks */,
+				530000000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D30000000000000000000001 /* PBXTargetDependency */,
+			);
+			name = SwipeSwipeIntegrationTests;
+			productName = SwipeSwipeIntegrationTests;
+			productReference = 630000000000000000000001 /* SwipeSwipeIntegrationTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		340000000000000000000001 /* SwipeSwipeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 740000000000000000000001 /* Build configuration list for PBXNativeTarget "SwipeSwipeUITests" */;
+			buildPhases = (
+				440000000000000000000001 /* Sources */,
+				840000000000000000000001 /* Frameworks */,
+				540000000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D40000000000000000000001 /* PBXTargetDependency */,
+			);
+			name = SwipeSwipeUITests;
+			productName = SwipeSwipeUITests;
+			productReference = 640000000000000000000001 /* SwipeSwipeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A00000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1420;
+				LastUpgradeCheck = 1420;
+				TargetAttributes = {
+					310000000000000000000001 = {
+						CreatedOnToolsVersion = 14.2;
+					};
+					320000000000000000000001 = {
+						CreatedOnToolsVersion = 14.2;
+						TestTargetID = 310000000000000000000001;
+					};
+					330000000000000000000001 = {
+						CreatedOnToolsVersion = 14.2;
+						TestTargetID = 310000000000000000000001;
+					};
+					340000000000000000000001 = {
+						CreatedOnToolsVersion = 14.2;
+						TestTargetID = 310000000000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = 700000000000000000000001 /* Build configuration list for PBXProject "SwipeSwipe" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 900000000000000000000001;
+			productRefGroup = 900000000000000000000002 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				310000000000000000000001 /* SwipeSwipe */,
+				320000000000000000000001 /* SwipeSwipeUnitTests */,
+				330000000000000000000001 /* SwipeSwipeIntegrationTests */,
+				340000000000000000000001 /* SwipeSwipeUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		510000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000005 /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		520000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		530000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		540000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		410000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000001 /* SwipeSwipeApp.swift in Sources */,
+				B10000000000000000000002 /* ShellContent.swift in Sources */,
+				B10000000000000000000003 /* ShellView.swift in Sources */,
+				B10000000000000000000004 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		420000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B20000000000000000000001 /* ShellUnitTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		430000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B30000000000000000000001 /* ShellIntegrationTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		440000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B40000000000000000000001 /* ShellUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D20000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 310000000000000000000001 /* SwipeSwipe */;
+			targetProxy = C20000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		D30000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 310000000000000000000001 /* SwipeSwipe */;
+			targetProxy = C30000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		D40000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 310000000000000000000001 /* SwipeSwipe */;
+			targetProxy = C40000000000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		210000000000000000000001 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F10000000000000000000005 /* en */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		E00000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = targeted;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		E00000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = targeted;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		E10000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Swipe Swipe";
+				INFOPLIST_KEY_LSRequiresIPhoneOS = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.swipeswipe.SwipeSwipe;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		E10000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Swipe Swipe";
+				INFOPLIST_KEY_LSRequiresIPhoneOS = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.swipeswipe.SwipeSwipe;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		E20000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.swipeswipe.SwipeSwipeUnitTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SwipeSwipe.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SwipeSwipe";
+			};
+			name = Debug;
+		};
+		E20000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.swipeswipe.SwipeSwipeUnitTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SwipeSwipe.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SwipeSwipe";
+			};
+			name = Release;
+		};
+		E30000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.swipeswipe.SwipeSwipeIntegrationTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SwipeSwipe.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SwipeSwipe";
+			};
+			name = Debug;
+		};
+		E30000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.swipeswipe.SwipeSwipeIntegrationTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SwipeSwipe.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SwipeSwipe";
+			};
+			name = Release;
+		};
+		E40000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.swipeswipe.SwipeSwipeUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = SwipeSwipe;
+			};
+			name = Debug;
+		};
+		E40000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.swipeswipe.SwipeSwipeUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = SwipeSwipe;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		700000000000000000000001 /* Build configuration list for PBXProject "SwipeSwipe" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E00000000000000000000001 /* Debug */,
+				E00000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		710000000000000000000001 /* Build configuration list for PBXNativeTarget "SwipeSwipe" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E10000000000000000000001 /* Debug */,
+				E10000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		720000000000000000000001 /* Build configuration list for PBXNativeTarget "SwipeSwipeUnitTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E20000000000000000000001 /* Debug */,
+				E20000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		730000000000000000000001 /* Build configuration list for PBXNativeTarget "SwipeSwipeIntegrationTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E30000000000000000000001 /* Debug */,
+				E30000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		740000000000000000000001 /* Build configuration list for PBXNativeTarget "SwipeSwipeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E40000000000000000000001 /* Debug */,
+				E40000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A00000000000000000000001 /* Project object */;
+}

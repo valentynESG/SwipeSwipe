@@ -1,0 +1,50 @@
+name: Swipe Swipe checks
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: swipe-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  kit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      native: ${{ steps.scope.outputs.native }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: ./scripts/check kit
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          project=apps/ios/SwipeSwipe.xcodeproj/project.pbxproj
+          if [[ ! -f "$project" ]]; then
+            if git cat-file -e "$BASE:$project" 2>/dev/null || [[ -f .github/ios-ci.json ]] || [[ -n "$(find apps/ios -name '*.swift' -print -quit)" ]]; then
+              echo "Missing required native project"; exit 1
+            fi
+            echo "Planning kit only. Native build awaits S00." >> "$GITHUB_STEP_SUMMARY"
+            echo "native=false" >> "$GITHUB_OUTPUT"
+          elif git rev-parse --verify "$BASE^{commit}" >/dev/null 2>&1 && git diff --quiet "$BASE" HEAD -- apps/ios scripts .github .swift-format; then
+            echo "native=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "native=true" >> "$GITHUB_OUTPUT"
+          fi
+  native:
+    needs: kit
+    if: needs.kit.outputs.native == 'true'
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Select S00 toolchain and simulator
+        run: |
+          python3 scripts/select-ci.py
+      - run: ./scripts/check lint
+      - run: ./scripts/check build
+      - run: ./scripts/check ci

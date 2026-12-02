@@ -1,0 +1,5 @@
+/* Shell title (S00). */
+"shell.title" = "Swipe Swipe";
+
+/* Shell status line (S00). States only what this build does. */
+"shell.subtitle" = "Offline photo review is on its way. This first build works without a network and has not accessed your photos.";

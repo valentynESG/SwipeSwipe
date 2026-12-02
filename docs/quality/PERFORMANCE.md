@@ -1,0 +1,6 @@
+# Device protocol
+
+Proposed benchmark budgets, to be calibrated with recorded device evidence rather than asserted as achieved: iPhone 13 release build, 10k accessible assets, cold first usable grid p95 <=2 seconds excluding permission UI; 60 Hz interaction with frame time p95 <=16.7 ms; cached adjacent-photo presentation p95 <=150 ms; steady browsing memory <=200 MiB and no continuing growth after 1,000 swipes. Measure at least five cold launches and repeated fixed scrolling/swiping scripts. Profile larger 50k/100k metadata fixtures; fixtures prove algorithm behavior, not real Photos latency. Record device, OS, build, thermal state, library composition, trace and results. An unmet budget needs optimization or an approved evidence-based adjustment, never silent removal.
+
+
+Use a Release build, fixed image mix and display scale, same scroll path and 1,000 actions. Separate cold and warm runs. Capture launch-to-first-frame with useful thumbnails, decision-to-next-frame, frame intervals, peak and plateau RSS, counts of active image requests and cancellations. Use Instruments Time Profiler, Allocations and animation traces with anonymized signposts. Record individual samples, sample count and nearest-rank p95; five samples yield a coarse tail estimate. Repeat with airplane mode and memory pressure. Keep private library contents out of traces.
