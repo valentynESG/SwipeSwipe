@@ -48,6 +48,7 @@
 - `docs/specs/S04.md`
 - `docs/specs/S05.md`
 - `docs/specs/S06.md`
+- `docs/specs/S07.md`
 - `docs/specs/TEMPLATE.md`
 - `docs/status/CHECKPOINT.md`
 - `scripts/bootstrap`

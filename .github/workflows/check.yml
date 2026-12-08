@@ -47,4 +47,6 @@ jobs:
           python3 scripts/select-ci.py
       - run: ./scripts/check lint
       - run: ./scripts/check build
+      - name: Seed synthetic Photos and grant access (S01 integration)
+        run: apps/ios/Fixtures/seed-simulator-photos.sh "$SIMULATOR_UDID" 12 --grant
       - run: ./scripts/check ci

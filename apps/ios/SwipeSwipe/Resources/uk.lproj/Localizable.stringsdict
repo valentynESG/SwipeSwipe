@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>gallery.sizesPending</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Зчитування розміру ще %d фотографії…</string>
+			<key>few</key>
+			<string>Зчитування розмірів ще %d фотографій…</string>
+			<key>many</key>
+			<string>Зчитування розмірів ще %d фотографій…</string>
+			<key>other</key>
+			<string>Зчитування розмірів ще %d фотографії…</string>
+		</dict>
+	</dict>
+	<key>progress.button</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Прогрес: лишилося переглянути %d фотографію</string>
+			<key>few</key>
+			<string>Прогрес: лишилося переглянути %d фотографії</string>
+			<key>many</key>
+			<string>Прогрес: лишилося переглянути %d фотографій</string>
+			<key>other</key>
+			<string>Прогрес: лишилося переглянути %d фотографії</string>
+		</dict>
+	</dict>
+	<key>progress.unknownSizes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Розмір невідомий для %d фотографії.</string>
+			<key>few</key>
+			<string>Розмір невідомий для %d фотографій.</string>
+			<key>many</key>
+			<string>Розмір невідомий для %d фотографій.</string>
+			<key>other</key>
+			<string>Розмір невідомий для %d фотографії.</string>
+		</dict>
+	</dict>
+	<key>progress.unverified</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d з них ще не відкривали, тож невідомо, чи вона є на цьому iPhone.</string>
+			<key>few</key>
+			<string>%d з них ще не відкривали, тож невідомо, чи вони є на цьому iPhone.</string>
+			<key>many</key>
+			<string>%d з них ще не відкривали, тож невідомо, чи вони є на цьому iPhone.</string>
+			<key>other</key>
+			<string>%d з них ще не відкривали, тож невідомо, чи вони є на цьому iPhone.</string>
+		</dict>
+	</dict>
+	<key>queue.deleted</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Видалено %d фотографію. «Фотографії» деякий час зберігають її в «Нещодавно видалених».</string>
+			<key>few</key>
+			<string>Видалено %d фотографії. «Фотографії» деякий час зберігають їх у «Нещодавно видалених».</string>
+			<key>many</key>
+			<string>Видалено %d фотографій. «Фотографії» деякий час зберігають їх у «Нещодавно видалених».</string>
+			<key>other</key>
+			<string>Видалено %d фотографії. «Фотографії» деякий час зберігають їх у «Нещодавно видалених».</string>
+		</dict>
+	</dict>
+	<key>review.again.remaining</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Переглянути знову · лишилася %d фотографія</string>
+			<key>few</key>
+			<string>Переглянути знову · лишилося %d фотографії</string>
+			<key>many</key>
+			<string>Переглянути знову · лишилося %d фотографій</string>
+			<key>other</key>
+			<string>Переглянути знову · лишилося %d фотографії</string>
+		</dict>
+	</dict>
+	<key>profile.storage.photos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d фотографія</string>
+			<key>few</key>
+			<string>%d фотографії</string>
+			<key>many</key>
+			<string>%d фотографій</string>
+			<key>other</key>
+			<string>%d фотографії</string>
+		</dict>
+	</dict>
+	<key>gallery.group.count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d знімок екрана</string>
+			<key>few</key>
+			<string>%d знімки екрана</string>
+			<key>many</key>
+			<string>%d знімків екрана</string>
+			<key>other</key>
+			<string>%d знімка екрана</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

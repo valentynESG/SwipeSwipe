@@ -9,12 +9,73 @@
 /* Begin PBXBuildFile section */
 		B10000000000000000000001 /* SwipeSwipeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* SwipeSwipeApp.swift */; };
 		B10000000000000000000002 /* ShellContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* ShellContent.swift */; };
-		B10000000000000000000003 /* ShellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* ShellView.swift */; };
 		B10000000000000000000004 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* Theme.swift */; };
 		B10000000000000000000005 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 210000000000000000000001 /* Localizable.strings */; };
+		B10000000000000000000006 /* PhotoAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* PhotoAccess.swift */; };
+		B10000000000000000000007 /* GalleryPorts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* GalleryPorts.swift */; };
+		B10000000000000000000008 /* ThumbnailCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000008 /* ThumbnailCache.swift */; };
+		B10000000000000000000009 /* GalleryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000009 /* GalleryStore.swift */; };
+		B1000000000000000000000A /* AccessView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000A /* AccessView.swift */; };
+		B1000000000000000000000B /* GalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000B /* GalleryView.swift */; };
+		B1000000000000000000000C /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000C /* RootView.swift */; };
+		B1000000000000000000000D /* PhotoKitAuthorization.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000D /* PhotoKitAuthorization.swift */; };
+		B1000000000000000000000E /* PhotoKitLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000E /* PhotoKitLibrary.swift */; };
+		B1000000000000000000000F /* UITestFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000F /* UITestFixture.swift */; };
+		B10000000000000000000010 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 210000000000000000000002 /* InfoPlist.strings */; };
+		B10000000000000000000025 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000025 /* PrivacyInfo.xcprivacy */; };
+		B10000000000000000000A01 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000A01 /* Assets.xcassets */; };
+		B10000000000000000000026 /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = 210000000000000000000003 /* Localizable.stringsdict */; };
+		B10000000000000000000012 /* Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* Navigation.swift */; };
+		B10000000000000000000013 /* ViewerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000013 /* ViewerStore.swift */; };
+		B10000000000000000000014 /* ViewerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000014 /* ViewerView.swift */; };
+		B10000000000000000000015 /* ZoomableImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000015 /* ZoomableImageView.swift */; };
+		B10000000000000000000A02 /* GestureGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000A02 /* GestureGuide.swift */; };
+		B10000000000000000000A03 /* Practice.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000A03 /* Practice.swift */; };
+		B10000000000000000000016 /* FilmstripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016 /* FilmstripView.swift */; };
+		B10000000000000000000017 /* CoreDataLocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000017 /* CoreDataLocalStore.swift */; };
+		B10000000000000000000018 /* ReviewActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000018 /* ReviewActions.swift */; };
+		B10000000000000000000019 /* ActionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000019 /* ActionStore.swift */; };
+		B1000000000000000000001A /* ActionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001A /* ActionViews.swift */; };
+		B1000000000000000000001B /* PhotoKitFavorites.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001B /* PhotoKitFavorites.swift */; };
+		B1000000000000000000001C /* DeletionQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001C /* DeletionQueue.swift */; };
+		B1000000000000000000001D /* PendingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001D /* PendingStore.swift */; };
+		B1000000000000000000001E /* PendingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001E /* PendingViews.swift */; };
+		B1000000000000000000001F /* StorageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001F /* StorageStore.swift */; };
+		B10000000000000000000020 /* PhotoKitDeletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000020 /* PhotoKitDeletion.swift */; };
 		B20000000000000000000001 /* ShellUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* ShellUnitTests.swift */; };
+		B20000000000000000000002 /* GalleryTestDoubles.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* GalleryTestDoubles.swift */; };
+		B20000000000000000000003 /* GalleryUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000003 /* GalleryUnitTests.swift */; };
+		B20000000000000000000004 /* ViewerUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000004 /* ViewerUnitTests.swift */; };
+		B20000000000000000000005 /* LocalStoreUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000005 /* LocalStoreUnitTests.swift */; };
+		B20000000000000000000006 /* ActionUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000006 /* ActionUnitTests.swift */; };
+		B10000000000000000000021 /* Insights.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000021 /* Insights.swift */; };
+		B10000000000000000000022 /* PhotoKitSizes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000022 /* PhotoKitSizes.swift */; };
+		B10000000000000000000023 /* InsightsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000023 /* InsightsStore.swift */; };
+		B10000000000000000000024 /* InsightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000024 /* InsightsView.swift */; };
+		B10000000000000000000027 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000027 /* SettingsView.swift */; };
+		B2000000000000000000000A /* AppearanceUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2000000000000000000000A /* AppearanceUnitTests.swift */; };
+		B20000000000000000000008 /* InsightsUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000008 /* InsightsUnitTests.swift */; };
+		B20000000000000000000009 /* ReleaseUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000009 /* ReleaseUnitTests.swift */; };
+		B20000000000000000000007 /* PendingUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000007 /* PendingUnitTests.swift */; };
 		B30000000000000000000001 /* ShellIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30000000000000000000001 /* ShellIntegrationTests.swift */; };
+		B30000000000000000000002 /* PhotoKitIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30000000000000000000002 /* PhotoKitIntegrationTests.swift */; };
 		B40000000000000000000001 /* ShellUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000001 /* ShellUITests.swift */; };
+		B40000000000000000000002 /* GalleryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000002 /* GalleryUITests.swift */; };
+		B40000000000000000000003 /* ViewerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000003 /* ViewerUITests.swift */; };
+		B40000000000000000000004 /* ActionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000004 /* ActionUITests.swift */; };
+		B40000000000000000000006 /* ProgressUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000006 /* ProgressUITests.swift */; };
+		B40000000000000000000007 /* ReleaseUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000007 /* ReleaseUITests.swift */; };
+		B40000000000000000000008 /* RefinementUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000008 /* RefinementUITests.swift */; };
+		B40000000000000000000005 /* PendingUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000005 /* PendingUITests.swift */; };
+		B10000000000000000000B01 /* StorageEstimate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000B01 /* StorageEstimate.swift */; };
+		B10000000000000000000B02 /* PhotoKitStorageEstimate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000B02 /* PhotoKitStorageEstimate.swift */; };
+		B10000000000000000000B03 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000B03 /* ProfileStore.swift */; };
+		B10000000000000000000B04 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000B04 /* ProfileView.swift */; };
+		B20000000000000000000B05 /* ProfileUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000B05 /* ProfileUnitTests.swift */; };
+		B10000000000000000000B06 /* Presentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000B06 /* Presentation.swift */; };
+		B10000000000000000000B07 /* VisionScreenshotPrints.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000B07 /* VisionScreenshotPrints.swift */; };
+		B20000000000000000000B08 /* PresentationUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000B08 /* PresentationUnitTests.swift */; };
+		B20000000000000000000B09 /* LocalizationUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000B09 /* LocalizationUnitTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -42,18 +103,83 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		F10000000000000000000001 /* SwipeSwipeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeSwipeApp.swift; sourceTree = "<group>"; };
-		F10000000000000000000002 /* ShellContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellContent.swift; sourceTree = "<group>"; };
-		F10000000000000000000003 /* ShellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellView.swift; sourceTree = "<group>"; };
-		F10000000000000000000004 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
-		F10000000000000000000005 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
-		F20000000000000000000001 /* ShellUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellUnitTests.swift; sourceTree = "<group>"; };
-		F30000000000000000000001 /* ShellIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellIntegrationTests.swift; sourceTree = "<group>"; };
-		F40000000000000000000001 /* ShellUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellUITests.swift; sourceTree = "<group>"; };
 		610000000000000000000001 /* SwipeSwipe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SwipeSwipe.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		620000000000000000000001 /* SwipeSwipeUnitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SwipeSwipeUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		630000000000000000000001 /* SwipeSwipeIntegrationTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SwipeSwipeIntegrationTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		640000000000000000000001 /* SwipeSwipeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SwipeSwipeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F10000000000000000000001 /* SwipeSwipeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeSwipeApp.swift; sourceTree = "<group>"; };
+		F10000000000000000000002 /* ShellContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellContent.swift; sourceTree = "<group>"; };
+		F10000000000000000000004 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		F10000000000000000000005 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		F10000000000000000000006 /* PhotoAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoAccess.swift; sourceTree = "<group>"; };
+		F10000000000000000000007 /* GalleryPorts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryPorts.swift; sourceTree = "<group>"; };
+		F10000000000000000000008 /* ThumbnailCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailCache.swift; sourceTree = "<group>"; };
+		F10000000000000000000009 /* GalleryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryStore.swift; sourceTree = "<group>"; };
+		F1000000000000000000000A /* AccessView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessView.swift; sourceTree = "<group>"; };
+		F1000000000000000000000B /* GalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryView.swift; sourceTree = "<group>"; };
+		F1000000000000000000000C /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		F1000000000000000000000D /* PhotoKitAuthorization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoKitAuthorization.swift; sourceTree = "<group>"; };
+		F1000000000000000000000E /* PhotoKitLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoKitLibrary.swift; sourceTree = "<group>"; };
+		F1000000000000000000000F /* UITestFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestFixture.swift; sourceTree = "<group>"; };
+		F10000000000000000000010 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		F10000000000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F10000000000000000000A01 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F10000000000000000000025 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		F10000000000000000000026 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = en; path = en.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		F10000000000000000000012 /* Navigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Navigation.swift; sourceTree = "<group>"; };
+		F10000000000000000000013 /* ViewerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerStore.swift; sourceTree = "<group>"; };
+		F10000000000000000000014 /* ViewerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerView.swift; sourceTree = "<group>"; };
+		F10000000000000000000015 /* ZoomableImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoomableImageView.swift; sourceTree = "<group>"; };
+		F10000000000000000000A02 /* GestureGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureGuide.swift; sourceTree = "<group>"; };
+		F10000000000000000000A03 /* Practice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Practice.swift; sourceTree = "<group>"; };
+		F10000000000000000000016 /* FilmstripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmstripView.swift; sourceTree = "<group>"; };
+		F10000000000000000000017 /* CoreDataLocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreDataLocalStore.swift; sourceTree = "<group>"; };
+		F10000000000000000000018 /* ReviewActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewActions.swift; sourceTree = "<group>"; };
+		F10000000000000000000019 /* ActionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionStore.swift; sourceTree = "<group>"; };
+		F1000000000000000000001A /* ActionViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionViews.swift; sourceTree = "<group>"; };
+		F1000000000000000000001B /* PhotoKitFavorites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoKitFavorites.swift; sourceTree = "<group>"; };
+		F1000000000000000000001C /* DeletionQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeletionQueue.swift; sourceTree = "<group>"; };
+		F1000000000000000000001D /* PendingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingStore.swift; sourceTree = "<group>"; };
+		F1000000000000000000001E /* PendingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingViews.swift; sourceTree = "<group>"; };
+		F1000000000000000000001F /* StorageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageStore.swift; sourceTree = "<group>"; };
+		F10000000000000000000020 /* PhotoKitDeletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoKitDeletion.swift; sourceTree = "<group>"; };
+		F20000000000000000000001 /* ShellUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellUnitTests.swift; sourceTree = "<group>"; };
+		F20000000000000000000002 /* GalleryTestDoubles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryTestDoubles.swift; sourceTree = "<group>"; };
+		F20000000000000000000003 /* GalleryUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryUnitTests.swift; sourceTree = "<group>"; };
+		F20000000000000000000004 /* ViewerUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerUnitTests.swift; sourceTree = "<group>"; };
+		F20000000000000000000005 /* LocalStoreUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalStoreUnitTests.swift; sourceTree = "<group>"; };
+		F20000000000000000000006 /* ActionUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionUnitTests.swift; sourceTree = "<group>"; };
+		F10000000000000000000021 /* Insights.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Insights.swift; sourceTree = "<group>"; };
+		F10000000000000000000022 /* PhotoKitSizes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoKitSizes.swift; sourceTree = "<group>"; };
+		F10000000000000000000023 /* InsightsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsStore.swift; sourceTree = "<group>"; };
+		F10000000000000000000024 /* InsightsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsView.swift; sourceTree = "<group>"; };
+		F20000000000000000000008 /* InsightsUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsUnitTests.swift; sourceTree = "<group>"; };
+		F20000000000000000000009 /* ReleaseUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseUnitTests.swift; sourceTree = "<group>"; };
+		F10000000000000000000027 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		F2000000000000000000000A /* AppearanceUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceUnitTests.swift; sourceTree = "<group>"; };
+		F20000000000000000000007 /* PendingUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingUnitTests.swift; sourceTree = "<group>"; };
+		F30000000000000000000001 /* ShellIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellIntegrationTests.swift; sourceTree = "<group>"; };
+		F30000000000000000000002 /* PhotoKitIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoKitIntegrationTests.swift; sourceTree = "<group>"; };
+		F40000000000000000000001 /* ShellUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellUITests.swift; sourceTree = "<group>"; };
+		F40000000000000000000002 /* GalleryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryUITests.swift; sourceTree = "<group>"; };
+		F40000000000000000000003 /* ViewerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerUITests.swift; sourceTree = "<group>"; };
+		F40000000000000000000004 /* ActionUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionUITests.swift; sourceTree = "<group>"; };
+		F40000000000000000000006 /* ProgressUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressUITests.swift; sourceTree = "<group>"; };
+		F40000000000000000000007 /* ReleaseUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseUITests.swift; sourceTree = "<group>"; };
+		F40000000000000000000008 /* RefinementUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefinementUITests.swift; sourceTree = "<group>"; };
+		F40000000000000000000005 /* PendingUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingUITests.swift; sourceTree = "<group>"; };
+		F10000000000000000000B01 /* StorageEstimate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageEstimate.swift; sourceTree = "<group>"; };
+		F10000000000000000000B02 /* PhotoKitStorageEstimate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoKitStorageEstimate.swift; sourceTree = "<group>"; };
+		F10000000000000000000B03 /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
+		F10000000000000000000B04 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		F20000000000000000000B05 /* ProfileUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileUnitTests.swift; sourceTree = "<group>"; };
+		F10000000000000000000B06 /* Presentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation.swift; sourceTree = "<group>"; };
+		F10000000000000000000B07 /* VisionScreenshotPrints.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionScreenshotPrints.swift; sourceTree = "<group>"; };
+		F20000000000000000000B08 /* PresentationUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresentationUnitTests.swift; sourceTree = "<group>"; };
+		F10000000000000000000C01 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = uk; path = uk.lproj/Localizable.strings; sourceTree = "<group>"; };
+		F10000000000000000000C02 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = uk; path = uk.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		F10000000000000000000C03 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = uk; path = uk.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
+		F20000000000000000000B09 /* LocalizationUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationUnitTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -116,6 +242,7 @@
 				910000000000000000000002 /* App */,
 				910000000000000000000003 /* Domain */,
 				910000000000000000000004 /* Features */,
+				910000000000000000000008 /* Platform */,
 				910000000000000000000006 /* Theme */,
 				910000000000000000000007 /* Resources */,
 			);
@@ -126,6 +253,7 @@
 			isa = PBXGroup;
 			children = (
 				F10000000000000000000001 /* SwipeSwipeApp.swift */,
+				F1000000000000000000000F /* UITestFixture.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -134,6 +262,15 @@
 			isa = PBXGroup;
 			children = (
 				F10000000000000000000002 /* ShellContent.swift */,
+				F10000000000000000000006 /* PhotoAccess.swift */,
+				F10000000000000000000007 /* GalleryPorts.swift */,
+				F10000000000000000000008 /* ThumbnailCache.swift */,
+				F10000000000000000000012 /* Navigation.swift */,
+				F10000000000000000000018 /* ReviewActions.swift */,
+				F1000000000000000000001C /* DeletionQueue.swift */,
+				F10000000000000000000021 /* Insights.swift */,
+				F10000000000000000000B01 /* StorageEstimate.swift */,
+				F10000000000000000000B06 /* Presentation.swift */,
 			);
 			path = Domain;
 			sourceTree = "<group>";
@@ -141,17 +278,28 @@
 		910000000000000000000004 /* Features */ = {
 			isa = PBXGroup;
 			children = (
-				910000000000000000000005 /* Shell */,
+				910000000000000000000005 /* Gallery */,
+				91000000000000000000000A /* Viewer */,
+				91000000000000000000000C /* Actions */,
+				91000000000000000000000D /* Pending */,
+				91000000000000000000000E /* Storage */,
+				91000000000000000000B001 /* Profile */,
+				91000000000000000000000F /* Insights */,
+				910000000000000000000010 /* Settings */,
+				91000000000000000000A003 /* Help */,
 			);
 			path = Features;
 			sourceTree = "<group>";
 		};
-		910000000000000000000005 /* Shell */ = {
+		910000000000000000000005 /* Gallery */ = {
 			isa = PBXGroup;
 			children = (
-				F10000000000000000000003 /* ShellView.swift */,
+				F10000000000000000000009 /* GalleryStore.swift */,
+				F1000000000000000000000C /* RootView.swift */,
+				F1000000000000000000000A /* AccessView.swift */,
+				F1000000000000000000000B /* GalleryView.swift */,
 			);
-			path = Shell;
+			path = Gallery;
 			sourceTree = "<group>";
 		};
 		910000000000000000000006 /* Theme */ = {
@@ -165,15 +313,135 @@
 		910000000000000000000007 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				F10000000000000000000011 /* Info.plist */,
 				210000000000000000000001 /* Localizable.strings */,
+				210000000000000000000002 /* InfoPlist.strings */,
+				210000000000000000000003 /* Localizable.stringsdict */,
+				F10000000000000000000025 /* PrivacyInfo.xcprivacy */,
+				F10000000000000000000A01 /* Assets.xcassets */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		910000000000000000000008 /* Platform */ = {
+			isa = PBXGroup;
+			children = (
+				910000000000000000000009 /* Photos */,
+				91000000000000000000000B /* Store */,
+			);
+			path = Platform;
+			sourceTree = "<group>";
+		};
+		910000000000000000000009 /* Photos */ = {
+			isa = PBXGroup;
+			children = (
+				F1000000000000000000000D /* PhotoKitAuthorization.swift */,
+				F1000000000000000000000E /* PhotoKitLibrary.swift */,
+				F1000000000000000000001B /* PhotoKitFavorites.swift */,
+				F10000000000000000000020 /* PhotoKitDeletion.swift */,
+				F10000000000000000000022 /* PhotoKitSizes.swift */,
+				F10000000000000000000B02 /* PhotoKitStorageEstimate.swift */,
+				F10000000000000000000B07 /* VisionScreenshotPrints.swift */,
+			);
+			path = Photos;
+			sourceTree = "<group>";
+		};
+		91000000000000000000A003 /* Help */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000A03 /* Practice.swift */,
+			);
+			path = Help;
+			sourceTree = "<group>";
+		};
+		91000000000000000000000A /* Viewer */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000013 /* ViewerStore.swift */,
+				F10000000000000000000014 /* ViewerView.swift */,
+				F10000000000000000000015 /* ZoomableImageView.swift */,
+				F10000000000000000000016 /* FilmstripView.swift */,
+				F10000000000000000000A02 /* GestureGuide.swift */,
+			);
+			path = Viewer;
+			sourceTree = "<group>";
+		};
+		91000000000000000000000B /* Store */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000017 /* CoreDataLocalStore.swift */,
+			);
+			path = Store;
+			sourceTree = "<group>";
+		};
+		91000000000000000000000C /* Actions */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000019 /* ActionStore.swift */,
+				F1000000000000000000001A /* ActionViews.swift */,
+			);
+			path = Actions;
+			sourceTree = "<group>";
+		};
+		91000000000000000000000F /* Insights */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000023 /* InsightsStore.swift */,
+				F10000000000000000000024 /* InsightsView.swift */,
+			);
+			path = Insights;
+			sourceTree = "<group>";
+		};
+		910000000000000000000010 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000027 /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		91000000000000000000000D /* Pending */ = {
+			isa = PBXGroup;
+			children = (
+				F1000000000000000000001D /* PendingStore.swift */,
+				F1000000000000000000001E /* PendingViews.swift */,
+			);
+			path = Pending;
+			sourceTree = "<group>";
+		};
+		91000000000000000000B001 /* Profile */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000B03 /* ProfileStore.swift */,
+				F10000000000000000000B04 /* ProfileView.swift */,
+			);
+			path = Profile;
+			sourceTree = "<group>";
+		};
+		91000000000000000000000E /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				F1000000000000000000001F /* StorageStore.swift */,
+			);
+			path = Storage;
 			sourceTree = "<group>";
 		};
 		920000000000000000000001 /* SwipeSwipeUnitTests */ = {
 			isa = PBXGroup;
 			children = (
 				F20000000000000000000001 /* ShellUnitTests.swift */,
+				F20000000000000000000002 /* GalleryTestDoubles.swift */,
+				F20000000000000000000003 /* GalleryUnitTests.swift */,
+				F20000000000000000000004 /* ViewerUnitTests.swift */,
+				F20000000000000000000005 /* LocalStoreUnitTests.swift */,
+				F20000000000000000000006 /* ActionUnitTests.swift */,
+				F20000000000000000000007 /* PendingUnitTests.swift */,
+				F20000000000000000000008 /* InsightsUnitTests.swift */,
+				F20000000000000000000009 /* ReleaseUnitTests.swift */,
+				F2000000000000000000000A /* AppearanceUnitTests.swift */,
+				F20000000000000000000B05 /* ProfileUnitTests.swift */,
+				F20000000000000000000B08 /* PresentationUnitTests.swift */,
+				F20000000000000000000B09 /* LocalizationUnitTests.swift */,
 			);
 			path = SwipeSwipeUnitTests;
 			sourceTree = "<group>";
@@ -182,6 +450,7 @@
 			isa = PBXGroup;
 			children = (
 				F30000000000000000000001 /* ShellIntegrationTests.swift */,
+				F30000000000000000000002 /* PhotoKitIntegrationTests.swift */,
 			);
 			path = SwipeSwipeIntegrationTests;
 			sourceTree = "<group>";
@@ -190,6 +459,13 @@
 			isa = PBXGroup;
 			children = (
 				F40000000000000000000001 /* ShellUITests.swift */,
+				F40000000000000000000002 /* GalleryUITests.swift */,
+				F40000000000000000000003 /* ViewerUITests.swift */,
+				F40000000000000000000004 /* ActionUITests.swift */,
+				F40000000000000000000005 /* PendingUITests.swift */,
+				F40000000000000000000006 /* ProgressUITests.swift */,
+				F40000000000000000000007 /* ReleaseUITests.swift */,
+				F40000000000000000000008 /* RefinementUITests.swift */,
 			);
 			path = SwipeSwipeUITests;
 			sourceTree = "<group>";
@@ -301,6 +577,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				uk,
 				Base,
 			);
 			mainGroup = 900000000000000000000001;
@@ -322,6 +599,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				B10000000000000000000005 /* Localizable.strings in Resources */,
+				B10000000000000000000010 /* InfoPlist.strings in Resources */,
+				B10000000000000000000025 /* PrivacyInfo.xcprivacy in Resources */,
+				B10000000000000000000026 /* Localizable.stringsdict in Resources */,
+				B10000000000000000000A01 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -353,9 +634,46 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B1000000000000000000000F /* UITestFixture.swift in Sources */,
+				B1000000000000000000000E /* PhotoKitLibrary.swift in Sources */,
+				B10000000000000000000012 /* Navigation.swift in Sources */,
+				B10000000000000000000013 /* ViewerStore.swift in Sources */,
+				B1000000000000000000001B /* PhotoKitFavorites.swift in Sources */,
+				B1000000000000000000001A /* ActionViews.swift in Sources */,
+				B10000000000000000000019 /* ActionStore.swift in Sources */,
+				B10000000000000000000018 /* ReviewActions.swift in Sources */,
+				B1000000000000000000001C /* DeletionQueue.swift in Sources */,
+				B1000000000000000000001D /* PendingStore.swift in Sources */,
+				B1000000000000000000001E /* PendingViews.swift in Sources */,
+				B1000000000000000000001F /* StorageStore.swift in Sources */,
+				B10000000000000000000B01 /* StorageEstimate.swift in Sources */,
+				B10000000000000000000B02 /* PhotoKitStorageEstimate.swift in Sources */,
+				B10000000000000000000B03 /* ProfileStore.swift in Sources */,
+				B10000000000000000000B04 /* ProfileView.swift in Sources */,
+				B10000000000000000000B06 /* Presentation.swift in Sources */,
+				B10000000000000000000B07 /* VisionScreenshotPrints.swift in Sources */,
+				B10000000000000000000020 /* PhotoKitDeletion.swift in Sources */,
+				B10000000000000000000021 /* Insights.swift in Sources */,
+				B10000000000000000000022 /* PhotoKitSizes.swift in Sources */,
+				B10000000000000000000023 /* InsightsStore.swift in Sources */,
+				B10000000000000000000024 /* InsightsView.swift in Sources */,
+				B10000000000000000000027 /* SettingsView.swift in Sources */,
+				B10000000000000000000014 /* ViewerView.swift in Sources */,
+				B10000000000000000000015 /* ZoomableImageView.swift in Sources */,
+				B10000000000000000000016 /* FilmstripView.swift in Sources */,
+				B10000000000000000000A03 /* Practice.swift in Sources */,
+				B10000000000000000000A02 /* GestureGuide.swift in Sources */,
+				B10000000000000000000017 /* CoreDataLocalStore.swift in Sources */,
+				B1000000000000000000000D /* PhotoKitAuthorization.swift in Sources */,
+				B1000000000000000000000C /* RootView.swift in Sources */,
+				B1000000000000000000000B /* GalleryView.swift in Sources */,
+				B1000000000000000000000A /* AccessView.swift in Sources */,
+				B10000000000000000000009 /* GalleryStore.swift in Sources */,
+				B10000000000000000000008 /* ThumbnailCache.swift in Sources */,
+				B10000000000000000000007 /* GalleryPorts.swift in Sources */,
+				B10000000000000000000006 /* PhotoAccess.swift in Sources */,
 				B10000000000000000000001 /* SwipeSwipeApp.swift in Sources */,
 				B10000000000000000000002 /* ShellContent.swift in Sources */,
-				B10000000000000000000003 /* ShellView.swift in Sources */,
 				B10000000000000000000004 /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -364,6 +682,18 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B20000000000000000000003 /* GalleryUnitTests.swift in Sources */,
+				B20000000000000000000002 /* GalleryTestDoubles.swift in Sources */,
+				B20000000000000000000004 /* ViewerUnitTests.swift in Sources */,
+				B20000000000000000000006 /* ActionUnitTests.swift in Sources */,
+				B20000000000000000000007 /* PendingUnitTests.swift in Sources */,
+				B20000000000000000000008 /* InsightsUnitTests.swift in Sources */,
+				B20000000000000000000009 /* ReleaseUnitTests.swift in Sources */,
+				B2000000000000000000000A /* AppearanceUnitTests.swift in Sources */,
+				B20000000000000000000B05 /* ProfileUnitTests.swift in Sources */,
+				B20000000000000000000B08 /* PresentationUnitTests.swift in Sources */,
+				B20000000000000000000B09 /* LocalizationUnitTests.swift in Sources */,
+				B20000000000000000000005 /* LocalStoreUnitTests.swift in Sources */,
 				B20000000000000000000001 /* ShellUnitTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -372,6 +702,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B30000000000000000000002 /* PhotoKitIntegrationTests.swift in Sources */,
 				B30000000000000000000001 /* ShellIntegrationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -380,6 +711,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B40000000000000000000002 /* GalleryUITests.swift in Sources */,
+				B40000000000000000000003 /* ViewerUITests.swift in Sources */,
+				B40000000000000000000004 /* ActionUITests.swift in Sources */,
+				B40000000000000000000005 /* PendingUITests.swift in Sources */,
+				B40000000000000000000006 /* ProgressUITests.swift in Sources */,
+				B40000000000000000000007 /* ReleaseUITests.swift in Sources */,
+				B40000000000000000000008 /* RefinementUITests.swift in Sources */,
 				B40000000000000000000001 /* ShellUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -409,8 +747,27 @@
 			isa = PBXVariantGroup;
 			children = (
 				F10000000000000000000005 /* en */,
+				F10000000000000000000C01 /* uk */,
 			);
 			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		210000000000000000000002 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F10000000000000000000010 /* en */,
+				F10000000000000000000C02 /* uk */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		210000000000000000000003 /* Localizable.stringsdict */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F10000000000000000000026 /* en */,
+				F10000000000000000000C03 /* uk */,
+			);
+			name = Localizable.stringsdict;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
@@ -493,13 +850,17 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V67RHU485Y;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SwipeSwipe/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Swipe Swipe";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				INFOPLIST_KEY_LSRequiresIPhoneOS = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Swipe Swipe shows your photos on this iPhone so you can review them. Nothing is uploaded or downloaded.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -518,13 +879,17 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V67RHU485Y;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SwipeSwipe/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Swipe Swipe";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				INFOPLIST_KEY_LSRequiresIPhoneOS = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Swipe Swipe shows your photos on this iPhone so you can review them. Nothing is uploaded or downloaded.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
 				LD_RUNPATH_SEARCH_PATHS = (

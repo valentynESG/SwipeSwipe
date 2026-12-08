@@ -1,0 +1,276 @@
+/* Shell title (S00). */
+"shell.title" = "Swipe Swipe";
+
+/* Shell status line (S00). States only what this build does. */
+"shell.subtitle" = "Офлайн-перегляд фотографій уже незабаром. Ця перша збірка працює без мережі й не мала доступу до ваших фотографій.";
+
+/* Access explanation shown once before the system Photos prompt (S01). */
+"access.explain" = "Swipe Swipe показує фотографії на цьому iPhone, щоб ви могли їх переглянути. Фотографії лишаються у вашій медіатеці; нічого не вивантажується й не завантажується. Далі iOS запитає, якими фотографіями поділитися.";
+"access.continue" = "Продовжити";
+
+/* Denied access recovery (S01). */
+"access.denied" = "Swipe Swipe не бачить ваших фотографій. Щоб переглянути їх, дозвольте доступ до «Фотографій» у Параметрах.";
+"access.openSettings" = "Відкрити Параметри";
+
+/* Restricted access (S01). */
+"access.restricted" = "Доступ до «Фотографій» на цьому iPhone обмежено, наприклад, Екранним часом або профілем пристрою. Swipe Swipe не може цього змінити.";
+
+/* Authorization state this version does not recognize (S01). */
+"access.unsupported" = "Ця версія Swipe Swipe не розпізнає поточне налаштування доступу до «Фотографій». Оновіть програму.";
+
+/* Gallery (S01). */
+"gallery.title" = "Галерея";
+"gallery.manageSelection" = "Керувати вибором";
+"gallery.empty" = "У вашій медіатеці немає фотографій.";
+"gallery.empty.limited" = "Не вибрано жодної фотографії. Скористайтеся «Керувати вибором», щоб вибрати фотографії.";
+"gallery.allUnavailable" = "Жодна з цих фотографій не зберігається на цьому iPhone. Swipe Swipe ніколи не завантажує з iCloud.";
+"gallery.retryAll" = "Спробувати ще";
+"gallery.filter.showUnavailable" = "Показати недоступні фотографії";
+"gallery.filter.showAll" = "Показати всі фотографії";
+"gallery.filter.none" = "Недоступних фотографій поки не знайдено.";
+"gallery.filter.explanation" = "Цих мініатюр немає на цьому iPhone, або їх не вдалося прочитати. Swipe Swipe їх не завантажує.";
+
+/* Thumbnail states (S01). */
+"thumbnail.retry" = "Повторити";
+"thumbnail.state.loaded" = "Фотографія";
+"thumbnail.state.loading" = "Завантаження";
+"thumbnail.state.unavailable" = "Немає на цьому iPhone";
+"thumbnail.state.failed" = "Не вдалося завантажити";
+"thumbnail.state.queued" = "У черзі на видалення";
+
+/* Sort (S02). */
+"gallery.sort" = "Сортування";
+"sort.newest" = "Спочатку нові";
+"sort.oldest" = "Спочатку старі";
+
+/* Viewer (S02). */
+"viewer.close" = "Назад до галереї";
+"viewer.image" = "Фотографія";
+"viewer.position" = "%1$@ з %2$@";
+"viewer.zoom" = "%d відсотків";
+"viewer.filmstrip" = "Стрічка кадрів";
+"viewer.unavailable" = "Ця фотографія не зберігається на цьому iPhone. Swipe Swipe ніколи не завантажує з iCloud.";
+"viewer.failed" = "Не вдалося завантажити цю фотографію.";
+
+/* Review actions (S03). */
+"action.skip" = "Пропустити";
+"action.favorite" = "До улюблених";
+"action.undo" = "Скасувати";
+"action.retry" = "Спробувати ще";
+"action.dismiss" = "Закрити";
+"action.error.save" = "Swipe Swipe не вдалося зберегти прогрес перегляду.";
+"action.error.favorite" = "«Фотографії» не прийняли додавання до улюблених. Фотографію не змінено.";
+"action.error.access" = "Swipe Swipe більше не має дозволу змінювати цю фотографію. Перевірте доступ до «Фотографій» у Параметрах.";
+"action.error.missing" = "Цієї фотографії більше немає у вашій медіатеці.";
+"action.error.undoConflict" = "Неможливо скасувати: цю фотографію змінено поза Swipe Swipe або вона більше недоступна. Нічого не змінено.";
+"action.error.undo" = "«Фотографії» не прийняли скасування. Фотографія досі в улюблених.";
+"action.error.undoNotSaved.reviewed" = "Фотографію вилучено з улюблених у «Фотографіях», але Swipe Swipe не вдалося зберегти скасування, тож вона досі позначена як переглянута. «Спробувати ще» збереже це тут, не змінюючи «Фотографії» знову.";
+"action.error.undoNotSaved" = "Фотографію вилучено з улюблених у «Фотографіях», але Swipe Swipe не вдалося зберегти скасування. «Спробувати ще» збереже це тут, не змінюючи «Фотографії» знову.";
+"action.error.notDeletable" = "«Фотографії» не дозволяють видалити цю фотографію, тому її не можна додати до черги.";
+"action.queue" = "До черги";
+"action.queue.long" = "До черги на видалення";
+"review.reviewed" = "Переглянуто";
+"review.allReviewed" = "Усі фотографії переглянуто.";
+"review.endReached" = "У цьому порядку далі немає непереглянутих фотографій. Попередні фотографії ще не переглянуто.";
+
+/* S04: deletion queue */
+"queue.title" = "Черга на видалення";
+"queue.badge" = "У черзі на видалення: %@";
+"queue.queued" = "У черзі на видалення";
+"queue.done" = "Готово";
+"queue.empty" = "Черга порожня. Проведіть ліворуч по фотографії або торкніться «До черги», щоб додати її сюди.";
+"queue.select" = "Вибрати";
+"queue.selected" = "Вибрано";
+"queue.notSelected" = "Не вибрано";
+"queue.remove" = "Вилучити з черги";
+"queue.open.hint" = "Відкриває фотографію на весь екран.";
+"queue.preview.title" = "Фотографія";
+"queue.preview.select" = "Вибрати для видалення";
+"queue.preview.deselect" = "Скасувати вибір для видалення";
+"queue.live" = "Live Photo";
+"queue.liveWarning" = "Видалення Live Photo видаляє всю фотографію разом із рухом.";
+"queue.deleteSelected" = "Видалити вибрані (%@)";
+"queue.reason.readOnly" = "«Фотографії» не дозволяють видалити цю фотографію.";
+"queue.reason.missing" = "Більше немає у вашій медіатеці.";
+"queue.reason.interrupted" = "Останнє видалення перервано до відповіді «Фотографій». Нічого не враховано.";
+"queue.reason.interruptedMissing" = "Більше немає у вашій медіатеці. Останнє видалення перервано, тож його не враховано.";
+"queue.error.save" = "Swipe Swipe не вдалося зберегти чергу. Нічого не видалено.";
+"queue.error.nothingDeletable" = "Жодну з вибраних фотографій зараз не можна видалити. Причину вказано в кожному рядку.";
+"queue.error.cancelled" = "Видалення скасовано. Нічого не видалено, черга без змін.";
+"queue.error.failed" = "«Фотографії» не видалили фотографії. Нічого не видалено.";
+"queue.error.resultNotSaved" = "«Фотографії» видалили фотографії, але Swipe Swipe ще не вдалося це записати. «Спробувати ще» збереже це тут, не звертаючись до «Фотографій» знову.";
+"settings.afterQueue" = "Після додавання до черги";
+"settings.afterQueue.previous" = "До попередньої фотографії";
+"settings.afterQueue.next" = "До наступної фотографії";
+"storage.migrationFailed" = "Swipe Swipe не вдалося оновити збережений прогрес для цієї версії. Збережені дані лишаються без змін, але новий прогрес не зберігатиметься, доки це не вдасться.";
+
+/* Largest first and size estimates (S05-A02). */
+"sort.largest" = "Спочатку великі";
+"thumbnail.size.unknown" = "Розмір невідомий";
+
+/* Progress screen: scope, progress, Review Again and deletion totals (S05). */
+"progress.title" = "Прогрес";
+"progress.done" = "Готово";
+"progress.scope" = "Фотографії для перегляду";
+"progress.scope.all" = "Усі фотографії";
+"progress.scope.latest" = "Останні";
+"progress.scope.placeholder" = "Кількість найновіших фотографій";
+"progress.scope.apply" = "Застосувати";
+"progress.scope.invalid" = "Введіть ціле число, більше за нуль. Попереднє налаштування збережено.";
+"progress.scope.showing" = "Показано фотографій: %1$@ з %2$@";
+"progress.scope.clamped" = "Фотографій менше, ніж зазначено, тому показано всі.";
+"progress.section.progress" = "Прогрес";
+"progress.remaining" = "Лишилося переглянути";
+"progress.reviewed" = "Переглянуто";
+"progress.queued" = "У черзі на видалення";
+"progress.unavailable" = "Немає на цьому iPhone";
+"progress.reviewAgain" = "Переглянути знову";
+"progress.footer.progress" = "Підрахунок охоплює показані вище фотографії. «Переглянути знову» відкриває кожну переглянуту фотографію один раз; фотографії в черзі лишаються в черзі.";
+"progress.section.deleted" = "Видалено за допомогою Swipe Swipe";
+"progress.deleted" = "Видалено фотографій";
+"progress.estimate" = "Орієнтовний розмір";
+"progress.estimate.none" = "Невідомо";
+"progress.estimate.value" = "Близько %@";
+"progress.footer.deleted" = "За весь час, незалежно від показаних фотографій. Враховано лише видалення, які підтвердили «Фотографії». Розмір — оцінка оригінальних файлів фотографій. «Фотографії» зберігають видалені фотографії в «Нещодавно видалених» до 30 днів, тож місце звільняється не одразу.";
+"review.again.finished" = "«Переглянути знову» завершено: кожну переглянуту фотографію відкрито один раз.";
+"review.again.nothing" = "У цьому поданні немає переглянутих фотографій для повторного перегляду.";
+
+/* Viewer, sorting and Settings (S07). */
+"sort.header" = "Сортування";
+"action.remove.accessibility" = "До черги на видалення";
+"action.unqueue" = "Вилучити з черги на видалення";
+"settings.title" = "Параметри";
+"settings.background" = "Тло";
+"settings.background.nearBlack" = "Майже чорний";
+"settings.background.black" = "Чорний";
+"settings.background.graphite" = "Графітовий";
+"settings.background.deepPurple" = "Темно-фіолетовий";
+"settings.background.midnightBlue" = "Опівнічний синій";
+"settings.background.forest" = "Лісовий";
+"settings.background.custom" = "Власний колір";
+"settings.background.selected" = "Вибрано";
+"settings.background.footer" = "Використовується за сіткою фотографій, переглядачем і стрічкою кадрів. Зберігається на цьому iPhone.";
+
+/* S07-A25 Swipe hint text, S07-A27 Appearance colors */
+"settings.swipeHintText" = "Показувати текст підказки жесту";
+"settings.swipeHintText.footer" = "Якщо вимкнено, під час жесту показується лише значок. Зберігається на цьому iPhone.";
+"settings.color.background" = "Тло";
+"settings.color.text" = "Основний текст";
+"settings.color.favorite" = "Акцент «Улюблені»";
+"settings.color.delete" = "Акцент «Видалити»";
+"settings.color.skip" = "Акцент «Пропустити»";
+"settings.color.custom" = "Власний колір";
+"settings.color.lowContrast" = "Низький контраст на цьому тлі. Значки все одно показують кожен стан.";
+"settings.color.text.nearWhite" = "Майже білий";
+"settings.color.text.white" = "Білий";
+"settings.color.text.warmWhite" = "Теплий білий";
+"settings.color.text.silver" = "Сріблястий";
+"settings.color.text.lavender" = "Лавандовий";
+"settings.color.text.ink" = "Чорнильний";
+"settings.color.favorite.green" = "Зелений";
+"settings.color.favorite.teal" = "Бірюзовий";
+"settings.color.favorite.lime" = "Лаймовий";
+"settings.color.favorite.yellow" = "Жовтий";
+"settings.color.favorite.pink" = "Рожевий";
+"settings.color.favorite.sky" = "Небесно-блакитний";
+"settings.color.delete.coral" = "Кораловий";
+"settings.color.delete.red" = "Червоний";
+"settings.color.delete.rose" = "Трояндовий";
+"settings.color.delete.orange" = "Помаранчевий";
+"settings.color.delete.magenta" = "Пурпуровий";
+"settings.color.delete.crimson" = "Малиновий";
+"settings.color.skip.orange" = "Помаранчевий";
+"settings.color.skip.amber" = "Бурштиновий";
+"settings.color.skip.sky" = "Небесно-блакитний";
+"settings.color.skip.violet" = "Фіалковий";
+"settings.color.skip.cyan" = "Блакитний";
+"settings.color.skip.silver" = "Сріблястий";
+
+/* Side menu, Analytics, taps and action state (S07 r3). */
+"menu.title" = "Меню";
+"menu.close" = "Закрити меню";
+"menu.settings" = "Параметри";
+"menu.analytics" = "Аналітика";
+"analytics.section" = "Видалено за допомогою Swipe Swipe";
+"analytics.footer" = "Фотографії, видалені за допомогою Swipe Swipe, за весь час. Враховано лише видалення, які підтвердили «Фотографії». Розмір — оцінка оригінальних файлів фотографій, а не звільнене місце: «Фотографії» зберігають видалені фотографії в «Нещодавно видалених» до 30 днів.";
+"viewer.previous" = "Попередня фотографія";
+"viewer.next" = "Наступна фотографія";
+"action.state.queued" = "У черзі";
+"action.state.favorite" = "В улюблених";
+
+/* S07-A14 First-use gesture guide */
+"guide.favorite" = "До улюблених";
+"guide.back" = "Назад до фотографій";
+"guide.queue" = "До черги на видалення";
+"guide.skip" = "Пропустити";
+"guide.gotIt" = "Зрозуміло";
+"guide.accessibility" = "Посібник із жестів. Проведіть угору, щоб додати до улюблених. Проведіть униз, щоб повернутися до фотографій. Проведіть ліворуч, щоб додати до черги на видалення. Проведіть праворуч, щоб пропустити.";
+
+/* S07-A15 Tap hint */
+"tapHint.text" = "Торкніться лівого чи правого боку, щоб переходити між фотографіями.";
+"tapHint.accessibility" = "Торкніться лівого боку фотографії, щоб перейти до попередньої, або правого боку, щоб перейти до наступної.";
+"tapHint.close" = "Закрити підказку";
+
+/* S07-A16 to A18 Help and gesture practice */
+"menu.help" = "Довідка";
+"help.practice" = "Потренуватися з жестами";
+"help.showGuide" = "Показати посібник із жестів";
+"help.footer" = "Тренування використовує демонстраційні фотографії й ніколи не змінює вашу медіатеку, улюблені чи чергу на видалення. Посібник із жестів з’явиться наступного разу, коли ви відкриєте фотографію.";
+"access.help" = "Потренуватися з жестами";
+"practice.done" = "Готово";
+"practice.progress" = "Крок %d з %d";
+"practice.step.tap" = "Торкніться лівого чи правого боку, щоб переходити між фотографіями.";
+"practice.step.queue" = "Проведіть ліворуч, щоб додати цю фотографію до черги на видалення. Червоний значок кошика позначить її у стрічці кадрів.";
+"practice.step.undo" = "Торкніться «Скасувати», щоб вилучити фотографію з тренувальної черги.";
+"practice.step.skip" = "Проведіть праворуч, щоб пропустити цю фотографію.";
+"practice.step.favorite" = "Проведіть угору, щоб додати цю фотографію до улюблених. Серце заповниться зеленим.";
+"practice.step.close" = "Проведіть униз, щоб закрити переглядач і повернутися до фотографій.";
+
+/* S07-A22 */
+"thumbnail.state.favorite" = "В улюблених";
+
+/* S07-A30 Profile storage estimate, S07-A31 Reset App Data */
+"menu.profile" = "Профіль";
+"profile.storage.section" = "Сховище фотографій";
+"profile.storage.start" = "Оцінити сховище";
+"profile.storage.counting" = "Підрахунок фотографій…";
+"profile.storage.progress" = "Оцінено %@ з %@";
+"profile.storage.cancel" = "Скасувати";
+"profile.storage.total" = "Орієнтовно всього";
+"profile.storage.screenshots" = "Знімки екрана";
+"profile.storage.other" = "Інші фотографії";
+"profile.storage.unknown" = "Фотографії з невідомим розміром";
+"profile.storage.recalculate" = "Перерахувати";
+"profile.storage.footer" = "Оцінка оригінальних файлів фотографій, до яких програма має доступ, за даними «Фотографій» на цьому iPhone. Нічого не завантажується, і жодна фотографія не відкривається. Фотографії з невідомим розміром не входять до підсумків. Це не те місце, яке звільнить їх видалення.";
+"profile.largest.section" = "Найбільші фотографії";
+"profile.largest.footer" = "Орієнтовні розміри оригінальних файлів фотографій.";
+"profile.largest.item" = "Фотографія, орієнтовно %@";
+"profile.reset.button" = "Скинути дані програми";
+"profile.reset.footer" = "Ваші фотографії та улюблені в Apple «Фотографіях» не змінюються.";
+"profile.reset.busy" = "Зачекайте, доки завершиться поточна зміна в «Фотографіях», перш ніж скидати.";
+"profile.reset.title" = "Скинути дані програми?";
+"profile.reset.message" = "Буде очищено:\n• Налаштування вигляду (кольори й текст підказки жесту)\n• Параметри (сортування, останні N, наступна чи попередня)\n• Прогрес перегляду\n• Чергу на видалення\n• Стан першого знайомства (посібник із жестів і підказка дотику)\n• Локальну аналітику (підсумки видалень і оцінку сховища)\n\nВаші фотографії та улюблені в Apple «Фотографіях» не змінюються.";
+"profile.reset.confirm" = "Скинути";
+"profile.reset.cancel" = "Скасувати";
+"profile.reset.failed" = "Не вдалося скинути дані програми. Нічого не змінено.";
+
+/* S07-A32 to A35 Filters and Sort, screenshot grouping */
+"gallery.filters" = "Фільтри";
+"filters.media" = "Тип медіа";
+"filters.media.all" = "Усі фотографії";
+"filters.media.screenshots" = "Знімки екрана";
+"filters.grouping" = "Групування";
+"filters.grouping.off" = "Вимкнено";
+"filters.grouping.session" = "За сеансом";
+"filters.grouping.similarity" = "За схожістю";
+"filters.availability" = "Доступність";
+"filters.availability.all" = "Усі";
+"filters.availability.unavailable" = "Лише недоступні";
+"sort.groupHeader" = "Сортування груп";
+"sort.group.largest" = "Спочатку великі групи";
+"sort.group.newest" = "Спочатку нові групи";
+"gallery.comparing" = "Порівняння знімків екрана · %@ з %@";
+"gallery.noScreenshots" = "Немає знімків екрана";
+"gallery.group.similar" = "Схожі";
+"gallery.group.notCompared" = "Не порівняно";
+"gallery.group.undated" = "Без дати";

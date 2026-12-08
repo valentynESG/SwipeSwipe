@@ -3,3 +3,274 @@
 
 /* Shell status line (S00). States only what this build does. */
 "shell.subtitle" = "Offline photo review is on its way. This first build works without a network and has not accessed your photos.";
+
+/* Access explanation shown once before the system Photos prompt (S01). */
+"access.explain" = "Swipe Swipe shows the photos on this iPhone so you can review them. Photos stay in your library; nothing is uploaded or downloaded. Next, iOS asks which photos to share.";
+"access.continue" = "Continue";
+
+/* Denied access recovery (S01). */
+"access.denied" = "Swipe Swipe can't see your photos. To review them, allow Photos access in Settings.";
+"access.openSettings" = "Open Settings";
+
+/* Restricted access (S01). */
+"access.restricted" = "Photos access is restricted on this iPhone, for example by Screen Time or a device profile. Swipe Swipe can't change this.";
+
+/* Authorization state this version does not recognize (S01). */
+"access.unsupported" = "This version of Swipe Swipe doesn't recognize the current Photos access setting. Please update the app.";
+
+/* Gallery (S01). */
+"gallery.title" = "Gallery";
+"gallery.manageSelection" = "Manage Selection";
+"gallery.empty" = "There are no photos in your library.";
+"gallery.empty.limited" = "No photos are selected. Use Manage Selection to choose photos.";
+"gallery.allUnavailable" = "None of these photos are stored on this iPhone. Swipe Swipe never downloads from iCloud.";
+"gallery.retryAll" = "Try Again";
+"gallery.filter.showUnavailable" = "Show unavailable photos";
+"gallery.filter.showAll" = "Show all photos";
+"gallery.filter.none" = "No unavailable photos found so far.";
+"gallery.filter.explanation" = "These previews aren't on this iPhone or couldn't be read. Swipe Swipe doesn't download them.";
+
+/* Thumbnail states (S01). */
+"thumbnail.retry" = "Retry";
+"thumbnail.state.loaded" = "Photo";
+"thumbnail.state.loading" = "Loading";
+"thumbnail.state.unavailable" = "Not on this iPhone";
+"thumbnail.state.failed" = "Couldn't load";
+"thumbnail.state.queued" = "Queued for deletion";
+
+/* Sort (S02). */
+"gallery.sort" = "Sort";
+"sort.newest" = "Newest First";
+"sort.oldest" = "Oldest First";
+
+/* Viewer (S02). */
+"viewer.close" = "Back to Gallery";
+"viewer.image" = "Photo";
+"viewer.position" = "%1$@ of %2$@";
+"viewer.zoom" = "%d percent";
+"viewer.filmstrip" = "Filmstrip";
+"viewer.unavailable" = "This photo isn't stored on this iPhone. Swipe Swipe never downloads from iCloud.";
+"viewer.failed" = "This photo couldn't be loaded.";
+
+/* Review actions (S03). */
+"action.skip" = "Skip";
+"action.favorite" = "Favorite";
+"action.undo" = "Undo";
+"action.retry" = "Try Again";
+"action.dismiss" = "Dismiss";
+"action.error.save" = "Swipe Swipe couldn't save your review progress.";
+"action.error.favorite" = "Photos didn't accept the favorite. The photo is unchanged.";
+"action.error.access" = "Swipe Swipe no longer has permission to change this photo. Check Photos access in Settings.";
+"action.error.missing" = "This photo is no longer in your library.";
+"action.error.undoConflict" = "Can't undo: this photo changed outside Swipe Swipe or is no longer available. Nothing was changed.";
+"action.error.undo" = "Photos didn't accept the undo. The photo is still a favorite.";
+"action.error.undoNotSaved.reviewed" = "The favorite was removed in Photos, but Swipe Swipe couldn't save the undo, so this photo is still marked reviewed. Try Again saves it here without changing Photos again.";
+"action.error.undoNotSaved" = "The favorite was removed in Photos, but Swipe Swipe couldn't save the undo. Try Again saves it here without changing Photos again.";
+"action.error.notDeletable" = "Photos doesn't allow deleting this photo, so it can't be queued.";
+"action.queue" = "Queue";
+"action.queue.long" = "Queue for Deletion";
+"review.reviewed" = "Reviewed";
+"review.allReviewed" = "All photos reviewed.";
+"review.endReached" = "No unreviewed photos follow in this order. Earlier photos are still unreviewed.";
+
+/* S04: deletion queue */
+"queue.title" = "Queued for Deletion";
+"queue.badge" = "Queued for deletion: %@";
+"queue.queued" = "Queued for deletion";
+"queue.done" = "Done";
+"queue.empty" = "Nothing is queued. Swipe left on a photo, or tap Queue, to add it here.";
+"queue.select" = "Select";
+"queue.selected" = "Selected";
+"queue.notSelected" = "Not selected";
+"queue.remove" = "Remove from queue";
+"queue.open.hint" = "Opens the photo full screen.";
+"queue.preview.title" = "Photo";
+"queue.preview.select" = "Select for deletion";
+"queue.preview.deselect" = "Deselect for deletion";
+"queue.live" = "Live Photo";
+"queue.liveWarning" = "Deleting a Live Photo deletes the whole photo, including its motion.";
+"queue.deleteSelected" = "Delete Selected (%@)";
+"queue.reason.readOnly" = "Photos doesn't allow deleting this photo.";
+"queue.reason.missing" = "No longer in your library.";
+"queue.reason.interrupted" = "The last deletion was interrupted before Photos answered. Nothing was counted.";
+"queue.reason.interruptedMissing" = "No longer in your library. The last deletion was interrupted, so it wasn't counted.";
+"queue.error.save" = "Swipe Swipe couldn't save the queue. Nothing was deleted.";
+"queue.error.nothingDeletable" = "None of the selected photos can be deleted now. Each row says why.";
+"queue.error.cancelled" = "Deletion cancelled. Nothing was deleted, and the queue is unchanged.";
+"queue.error.failed" = "Photos didn't delete the photos. Nothing was deleted.";
+"queue.error.resultNotSaved" = "Photos deleted the photos, but Swipe Swipe couldn't record it yet. Try Again saves it here without asking Photos again.";
+"settings.afterQueue" = "After Queueing";
+"settings.afterQueue.previous" = "Go to Previous Photo";
+"settings.afterQueue.next" = "Go to Next Photo";
+"storage.migrationFailed" = "Swipe Swipe couldn't update its saved progress for this version. Your saved data is kept unchanged, but new progress isn't saved until this works.";
+
+/* Largest first and size estimates (S05-A02). */
+"sort.largest" = "Largest First";
+"thumbnail.size.unknown" = "Size unknown";
+
+/* Progress screen: scope, progress, Review Again and deletion totals (S05). */
+"progress.title" = "Progress";
+"progress.done" = "Done";
+"progress.scope" = "Photos to Review";
+"progress.scope.all" = "All Photos";
+"progress.scope.latest" = "Latest";
+"progress.scope.placeholder" = "Number of newest photos";
+"progress.scope.apply" = "Apply";
+"progress.scope.invalid" = "Enter a whole number greater than zero. The previous setting is kept.";
+"progress.scope.showing" = "Photos shown: %1$@ of %2$@";
+"progress.scope.clamped" = "There are fewer photos than that, so all of them are shown.";
+"progress.section.progress" = "Progress";
+"progress.remaining" = "Left to review";
+"progress.reviewed" = "Reviewed";
+"progress.queued" = "Queued for deletion";
+"progress.unavailable" = "Not on this iPhone";
+"progress.reviewAgain" = "Review Again";
+"progress.footer.progress" = "Counts cover the photos shown above. Review Again visits each reviewed photo once; queued photos stay in the queue.";
+"progress.section.deleted" = "Deleted with Swipe Swipe";
+"progress.deleted" = "Photos deleted";
+"progress.estimate" = "Estimated size";
+"progress.estimate.none" = "Unknown";
+"progress.estimate.value" = "About %@";
+"progress.footer.deleted" = "All time, whatever photos are shown. Only deletions Photos confirmed are counted. The size is an estimate of the original photo files. Photos keeps deleted photos in Recently Deleted for up to 30 days, so space isn't freed right away.";
+"review.again.finished" = "Review Again is done: every reviewed photo was visited once.";
+"review.again.nothing" = "No reviewed photos to review again in this view.";
+
+/* Viewer, sorting and Settings (S07). */
+"sort.header" = "Sorting";
+"action.remove.accessibility" = "Queue for deletion";
+"action.unqueue" = "Remove from deletion queue";
+"settings.title" = "Settings";
+"settings.background" = "Background";
+"settings.background.nearBlack" = "Near Black";
+"settings.background.black" = "Black";
+"settings.background.graphite" = "Graphite";
+"settings.background.deepPurple" = "Deep Purple";
+"settings.background.midnightBlue" = "Midnight Blue";
+"settings.background.forest" = "Forest";
+"settings.background.custom" = "Custom Color";
+"settings.background.selected" = "Selected";
+"settings.background.footer" = "Used behind the photo grid, the viewer and the filmstrip. Saved on this iPhone.";
+
+/* S07-A25 Swipe hint text, S07-A27 Appearance colors */
+"settings.swipeHintText" = "Show swipe hint text";
+"settings.swipeHintText.footer" = "When off, a swipe shows only its icon. Saved on this iPhone.";
+"settings.color.background" = "Background";
+"settings.color.text" = "Primary Text";
+"settings.color.favorite" = "Favorite Accent";
+"settings.color.delete" = "Delete Accent";
+"settings.color.skip" = "Skip Accent";
+"settings.color.custom" = "Custom Color";
+"settings.color.lowContrast" = "Low contrast on this background. Icons still show each state.";
+"settings.color.text.nearWhite" = "Near White";
+"settings.color.text.white" = "White";
+"settings.color.text.warmWhite" = "Warm White";
+"settings.color.text.silver" = "Silver";
+"settings.color.text.lavender" = "Lavender";
+"settings.color.text.ink" = "Ink";
+"settings.color.favorite.green" = "Green";
+"settings.color.favorite.teal" = "Teal";
+"settings.color.favorite.lime" = "Lime";
+"settings.color.favorite.yellow" = "Yellow";
+"settings.color.favorite.pink" = "Pink";
+"settings.color.favorite.sky" = "Sky Blue";
+"settings.color.delete.coral" = "Coral";
+"settings.color.delete.red" = "Red";
+"settings.color.delete.rose" = "Rose";
+"settings.color.delete.orange" = "Orange";
+"settings.color.delete.magenta" = "Magenta";
+"settings.color.delete.crimson" = "Crimson";
+"settings.color.skip.orange" = "Orange";
+"settings.color.skip.amber" = "Amber";
+"settings.color.skip.sky" = "Sky Blue";
+"settings.color.skip.violet" = "Violet";
+"settings.color.skip.cyan" = "Cyan";
+"settings.color.skip.silver" = "Silver";
+
+/* Side menu, Analytics, taps and action state (S07 r3). */
+"menu.title" = "Menu";
+"menu.close" = "Close Menu";
+"menu.settings" = "Settings";
+"menu.analytics" = "Analytics";
+"analytics.section" = "Deleted with Swipe Swipe";
+"analytics.footer" = "Photos deleted with Swipe Swipe, all time. Only deletions Photos confirmed are counted. The size is an estimate of the original photo files, not disk space freed: Photos keeps deleted photos in Recently Deleted for up to 30 days.";
+"viewer.previous" = "Previous Photo";
+"viewer.next" = "Next Photo";
+"action.state.queued" = "Queued";
+"action.state.favorite" = "Favorite";
+
+/* S07-A14 First-use gesture guide */
+"guide.favorite" = "Favorite";
+"guide.back" = "Back to photos";
+"guide.queue" = "Queue for deletion";
+"guide.skip" = "Skip";
+"guide.gotIt" = "Got it";
+"guide.accessibility" = "Gesture guide. Swipe up to add to Favorites. Swipe down to go back to photos. Swipe left to queue for deletion. Swipe right to skip.";
+
+/* S07-A15 Tap hint */
+"tapHint.text" = "Tap the left or right side to move between photos.";
+"tapHint.accessibility" = "Tap the left side of the photo to go to the previous photo, or the right side to go to the next photo.";
+"tapHint.close" = "Close hint";
+
+/* S07-A16 to A18 Help and gesture practice */
+"menu.help" = "Help";
+"help.practice" = "Practice gestures";
+"help.showGuide" = "Show gesture guide";
+"help.footer" = "Practice uses demo photos and never changes your library, Favorites or deletion queue. The gesture guide appears the next time you open a photo.";
+"access.help" = "Practice gestures";
+"practice.done" = "Done";
+"practice.progress" = "Step %d of %d";
+"practice.step.tap" = "Tap the left or right side to move between photos.";
+"practice.step.queue" = "Swipe left to queue this photo for deletion. A red trash icon marks it in the filmstrip.";
+"practice.step.undo" = "Tap Undo to take the photo out of the practice queue.";
+"practice.step.skip" = "Swipe right to skip this photo.";
+"practice.step.favorite" = "Swipe up to favorite this photo. The heart fills green.";
+"practice.step.close" = "Swipe down to close the viewer and return to your photos.";
+
+/* S07-A22 */
+"thumbnail.state.favorite" = "Favorite";
+
+/* S07-A30 Profile storage estimate, S07-A31 Reset App Data */
+"menu.profile" = "Profile";
+"profile.storage.section" = "Photo Storage";
+"profile.storage.start" = "Estimate Storage";
+"profile.storage.counting" = "Counting photos…";
+"profile.storage.progress" = "Estimated %@ of %@";
+"profile.storage.cancel" = "Cancel";
+"profile.storage.total" = "Estimated total";
+"profile.storage.screenshots" = "Screenshots";
+"profile.storage.other" = "Other Photos";
+"profile.storage.unknown" = "Photos with unknown size";
+"profile.storage.recalculate" = "Recalculate";
+"profile.storage.footer" = "Estimates of the original photo files the app can access, from Photos information on this iPhone. Nothing is downloaded and no photo is opened. Photos with unknown size are not in the totals. This is not the space deleting them would free.";
+"profile.largest.section" = "Largest Photos";
+"profile.largest.footer" = "Estimated sizes of the original photo files.";
+"profile.largest.item" = "Photo, estimated %@";
+"profile.reset.button" = "Reset App Data";
+"profile.reset.footer" = "Your photos and Favorites in Apple Photos are not changed.";
+"profile.reset.busy" = "Wait for the current Photos change to finish before resetting.";
+"profile.reset.title" = "Reset App Data?";
+"profile.reset.message" = "This clears:\n• Customization (colors and swipe hint text)\n• Preferences (sort, Latest N, Next or Previous)\n• Review progress\n• The pending deletion queue\n• Onboarding state (gesture guide and tap hint)\n• Local analytics (deletion totals and the storage estimate)\n\nYour photos and Favorites in Apple Photos are not changed.";
+"profile.reset.confirm" = "Reset";
+"profile.reset.cancel" = "Cancel";
+"profile.reset.failed" = "App data could not be reset. Nothing was changed.";
+
+/* S07-A32 to A35 Filters and Sort, screenshot grouping */
+"gallery.filters" = "Filters";
+"filters.media" = "Media Type";
+"filters.media.all" = "All Photos";
+"filters.media.screenshots" = "Screenshots";
+"filters.grouping" = "Grouping";
+"filters.grouping.off" = "Off";
+"filters.grouping.session" = "By Session";
+"filters.grouping.similarity" = "By Similarity";
+"filters.availability" = "Availability";
+"filters.availability.all" = "All";
+"filters.availability.unavailable" = "Unavailable Only";
+"sort.groupHeader" = "Group Sorting";
+"sort.group.largest" = "Largest Groups First";
+"sort.group.newest" = "Newest Groups First";
+"gallery.comparing" = "Comparing screenshots · %@ of %@";
+"gallery.noScreenshots" = "No screenshots";
+"gallery.group.similar" = "Similar";
+"gallery.group.notCompared" = "Not compared";
+"gallery.group.undated" = "No date";

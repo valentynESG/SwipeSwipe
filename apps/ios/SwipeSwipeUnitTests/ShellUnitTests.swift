@@ -45,15 +45,15 @@ final class ShellUnitTests: XCTestCase {
         XCTAssertLessThan(background.relativeLuminance, 0.05, "deep, dark surface")
         XCTAssertGreaterThanOrEqual(Theme.titleRGB.contrastRatio(against: background), 7, "WCAG AAA")
         XCTAssertGreaterThanOrEqual(Theme.secondaryRGB.contrastRatio(against: background), 4.5, "WCAG AA")
+        XCTAssertGreaterThanOrEqual(Theme.dangerRGB.contrastRatio(against: background), 4.5, "queued marks (S04)")
     }
 
     func testUnitS00A02_noPermissionPromptOrInactiveControls() {
         XCTAssertEqual(ShellContent.welcome.controls, [])
-        let promptKeys = [
-            "NSPhotoLibraryUsageDescription", "NSPhotoLibraryAddUsageDescription", "NSCameraUsageDescription",
-        ]
-        for key in promptKeys {
-            XCTAssertNil(appInfo[key], "S00 must not declare \(key); Photos access starts in S01")
+        // S01 adds the read/write Photos usage description; the prompt still appears only after
+        // Continue (Unit-S01-A01). No add-only Photos or camera access is declared.
+        for key in ["NSPhotoLibraryAddUsageDescription", "NSCameraUsageDescription"] {
+            XCTAssertNil(appInfo[key], "\(key) is out of scope")
         }
         XCTAssertEqual(appInfo["UIUserInterfaceStyle"] as? String, "Dark")
     }

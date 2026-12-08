@@ -15,7 +15,7 @@ def require(condition, message):
 for path in [".claude/settings.json", ".claude/settings.local.example.json", ".swift-format"]:
     json.loads(read(path))
 coverage = read("docs/quality/COVERAGE.md")
-for n in range(7):
+for n in range(8):
     stage = f"S{n:02}"
     ids = re.findall(r"^\| (" + stage + r"-A\d+) \|", read(f"docs/specs/{stage}.md"), re.M)
     require(ids and len(ids) == len(set(ids)), stage + ": missing or duplicate acceptance IDs")
