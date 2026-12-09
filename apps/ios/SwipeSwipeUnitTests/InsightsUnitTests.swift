@@ -2,17 +2,15 @@ import XCTest
 
 @testable import SwipeSwipe
 
-/// Unit cases for S05 r1: latest-N scope, largest first, review progress, Review again, external
-/// changes and size estimates. Synthetic identifiers, dates and sizes only; in-memory doubles.
+/// Unit cases for S05: latest-N scope, largest first, external changes and size estimates; the header count
+/// and totals without review progress (S07-A63). Synthetic identifiers, dates and sizes only; in-memory doubles.
 @MainActor
 final class InsightsUnitTests: XCTestCase {
     private func id(_ index: Int) -> AssetID { GalleryFixture.id(index) }
     private let base = Date(timeIntervalSince1970: 1_796_040_000)
 
     private func insights(_ fixture: ActionFixture) -> InsightsStore {
-        InsightsStore(
-            gallery: fixture.store, viewer: fixture.viewer, actions: fixture.actions, pending: fixture.pending,
-            debounce: false)
+        InsightsStore(gallery: fixture.store, viewer: fixture.viewer)
     }
 
     // MARK: S05-A01 Latest N
@@ -85,10 +83,9 @@ final class InsightsUnitTests: XCTestCase {
         insights.scopeInput = " 12 "
         XCTAssertTrue(insights.applyLatest())
         fixture.viewerFixture.publish(invalidated: [])
-        insights.refresh()
         XCTAssertTrue(insights.isClamped)
-        XCTAssertEqual(insights.progress.inScope, 10, "clamped to the photos available")
-        XCTAssertEqual(insights.progress.available, 10)
+        XCTAssertEqual(fixture.store.assets.count, 10, "clamped to the photos available")
+        XCTAssertEqual(fixture.store.availableCount, 10)
 
         insights.showAll()
         fixture.viewerFixture.publish(invalidated: [])
@@ -155,31 +152,14 @@ final class InsightsUnitTests: XCTestCase {
         XCTAssertEqual(SizeScan.batches(missing).map(\.count), [128, 70])
     }
 
-    // MARK: S05-A03 Progress
+    // MARK: S07-A63 Header count and totals (amends S05-A03; Review again removed, S05-A04)
 
-    func testUnitS05A03_progressSeparatesQueuedReviewedUnavailableAndUnverified() {
-        let assets = StaticAssetList(ids: GalleryFixture.ids(10))
-        let progress = ReviewProgress.compute(
-            assets: assets, available: 12, reviewed: [id(0), id(1), id(2)], queued: [id(2), id(3)],
-            residency: [id(1): .unavailable, id(4): .unavailable, id(5): .local])
-        XCTAssertEqual(
-            progress,
-            ReviewProgress(
-                inScope: 10, available: 12, reviewed: 2, queued: 2, unavailable: 1, remaining: 5, unverified: 4))
-    }
-
-    func testUnitS05A03_viewerResidencyFeedsProgressAndHistoricalTotalsIgnoreTheScope() async {
-        var fixture = ActionFixture(count: 8)
+    func testUnitS07A63_headerCountsPhotosInTheViewAndTotalsIgnoreScopeAndOrder() async {
+        var fixture = ActionFixture(count: 8, reviewed: [0, 1])
         fixture.start()
         let insights = insights(fixture)
-        fixture.open(1)
-        fixture.viewerFixture.deliverViewer(id(1), .image(GalleryFixture.image(), degraded: false))
-        fixture.viewer.show(id(2))
-        fixture.viewerFixture.deliverViewer(id(2), .unavailable)
-        insights.refresh()
-        XCTAssertEqual(insights.progress.unavailable, 1)
-        XCTAssertEqual(insights.progress.remaining, 7)
-        XCTAssertEqual(insights.progress.unverified, 6, "a thumbnail is not proof; only the viewer's local image is")
+        XCTAssertEqual(fixture.store.assets.count, 8, "every photo in the view counts; review marks do not matter")
+        XCTAssertEqual(HeaderCount.text(fixture.store.assets.count, compact: false, locale: Locale(identifier: "en_US")), "8")
 
         try? fixture.queue.addPending(id(6), previousReview: false, at: base)
         try? fixture.queue.addPending(id(7), previousReview: false, at: base)
@@ -188,71 +168,16 @@ final class InsightsUnitTests: XCTestCase {
         await fixture.pending.present()?.value
         await fixture.pending.deleteSelected()?.value
         let totals = DeletionTotals(deletedCount: 2, knownBytes: 1_000_000, knownSizeCount: 1)
-        XCTAssertEqual(insights.totals, totals)
+        XCTAssertEqual(fixture.pending.totals, totals, "confirmed deletion totals are kept")
 
-        fixture.store.setScope(.latest(2))
+        insights.scopeInput = "2"
+        XCTAssertTrue(insights.applyLatest())
         fixture.viewerFixture.publish(invalidated: [])
-        insights.refresh()
-        XCTAssertEqual(insights.progress.inScope, 2)
-        XCTAssertEqual(insights.totals, totals, "historical totals do not depend on the scope")
+        XCTAssertEqual(fixture.store.assets.count, 2, "the header count follows the scope")
+        XCTAssertEqual(fixture.pending.totals, totals, "historical totals do not depend on the scope")
         fixture.store.setSort(.largestFirst)
         fixture.viewerFixture.publish(invalidated: [], rearranged: true)
-        XCTAssertEqual(insights.totals, totals, "nor on the order")
-    }
-
-    // MARK: S05-A04 Review again
-
-    func testUnitS05A04_reviewAgainVisitsEachReviewedPhotoOnceWithoutCountingDeletions() {
-        var fixture = ActionFixture(count: 6, reviewed: [1, 3, 4])
-        fixture.start()
-        try? fixture.queue.addPending(id(4), previousReview: true, at: base)
-        fixture.pending.reload()
-        let insights = insights(fixture)
-        XCTAssertTrue(insights.canReviewAgain)
-        insights.isPresented = true
-        insights.reviewAgain()
-        XCTAssertFalse(insights.isPresented)
-        XCTAssertEqual(fixture.viewer.route, .viewer)
-        XCTAssertEqual(fixture.viewer.selectedID, id(1), "the first reviewed photo in the displayed order")
-        XCTAssertEqual(fixture.actions.reviewAgain?.order, [id(1), id(3)], "queued photos stay in the queue")
-        XCTAssertEqual(fixture.actions.reviewAgainRemaining, 2)
-
-        fixture.actions.perform(.skip)
-        XCTAssertEqual(fixture.viewer.selectedID, id(3), "a reviewed photo is visited, not passed over")
-        XCTAssertEqual(fixture.actions.reviewAgainRemaining, 1)
-        fixture.actions.perform(.skip)
-        XCTAssertEqual(fixture.viewer.route, .grid, "each photo once: the pass ends")
-        XCTAssertEqual(fixture.actions.notice, .reviewAgainFinished)
-        XCTAssertNil(fixture.actions.reviewAgain)
-        XCTAssertEqual(fixture.pending.deletedCount, 0, "historical delete totals unchanged")
-        XCTAssertEqual(fixture.deletion.requests, 0)
-        XCTAssertTrue(fixture.actions.isReviewed(id(1)) && fixture.actions.isReviewed(id(3)))
-
-        let empty = ActionFixture(count: 3)
-        empty.viewerFixture.store.start()
-        empty.actions.startReviewAgain()
-        XCTAssertEqual(empty.actions.notice, .nothingToReviewAgain)
-        XCTAssertEqual(empty.viewer.route, .grid)
-    }
-
-    func testUnitS05A04_newArrivalsStayForNormalBrowsingAndClosingEndsThePass() {
-        var fixture = ActionFixture(count: 4, reviewed: [0, 1, 2])
-        fixture.start()
-        fixture.actions.startReviewAgain()
-        XCTAssertEqual(fixture.viewer.selectedID, id(0))
-
-        let arrival = AssetEntry(id: AssetID(rawValue: "synthetic-new"), date: base.addingTimeInterval(86_400))
-        fixture.viewerFixture.replaceEntries([arrival] + fixture.viewerFixture.entries, invalidated: [])
-        XCTAssertEqual(fixture.actions.reviewAgain?.contains(arrival.id), false, "frozen on entry")
-        fixture.actions.perform(.skip)
-        XCTAssertEqual(fixture.viewer.selectedID, id(1), "the new photo is not part of the pass")
-
-        fixture.viewer.close()
-        XCTAssertNil(fixture.actions.reviewAgain, "leaving the viewer discards the pass")
-        fixture.viewer.open(arrival.id)
-        fixture.actions.perform(.skip)
-        XCTAssertEqual(fixture.viewer.selectedID, id(3), "normal browsing: the next unreviewed photo")
-        XCTAssertTrue(fixture.actions.isReviewed(arrival.id), "the arrival was reviewable in normal browsing")
+        XCTAssertEqual(fixture.pending.totals, totals, "nor on the order")
     }
 
     // MARK: S05-A05 External changes
@@ -342,10 +267,6 @@ final class InsightsUnitTests: XCTestCase {
         ]
         for key in keys {
             XCTAssertNotEqual(L10n.string(key), key, "unresolved key \(key)")
-        }
-        for notice in [ActionStore.Notice.reviewAgainFinished, .nothingToReviewAgain, .allReviewed, .endReached] {
-            let key = ReviewNoticeBanner.key(notice)
-            XCTAssertNotEqual(L10n.string(key), key)
         }
         XCTAssertEqual(DisplayOrder.largestFirst.titleKey, "sort.largest")
     }

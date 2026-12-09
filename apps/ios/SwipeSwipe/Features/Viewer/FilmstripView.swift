@@ -6,6 +6,8 @@ import UIKit
 /// A tap without dragging selects the tapped item. Only nearby cells exist, so any library size works.
 /// Thumbnails of queued photos carry a small red dot, keyed by asset ID (S07-A13).
 struct FilmstripView: View {
+    /// Redraws with the chosen language (S07-A60).
+    @Environment(\.locale) private var locale
     @ObservedObject var viewer: ViewerStore
     @ObservedObject var gallery: GalleryStore
     @ObservedObject var pending: PendingStore
@@ -22,8 +24,8 @@ struct FilmstripView: View {
     /// is queued (S07-A13).
     static func accessibilityValue(position: String, shownIsQueued: Bool, shownIsFavorite: Bool = false) -> String {
         var parts = position.isEmpty ? [] : [position]
-        if shownIsQueued { parts.append(NSLocalizedString("queue.queued", comment: "Queued for deletion")) }
-        if shownIsFavorite { parts.append(NSLocalizedString("thumbnail.state.favorite", comment: "Favorite")) }
+        if shownIsQueued { parts.append(L10n.string("queue.queued")) }
+        if shownIsFavorite { parts.append(L10n.string("thumbnail.state.favorite")) }
         return parts.joined(separator: ", ")
     }
 

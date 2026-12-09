@@ -53,11 +53,8 @@ final class PendingUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["gallery.grid"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["queue.badge"].exists, "the abandoned queue is cleared")
         XCTAssertFalse(app.descendants(matching: .any)["viewer.image"].exists, "no photo is reopened")
-        // The cleared photos are not left reviewed: their thumbnails carry no reviewed mark.
-        app.buttons["progress.button"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["progress.screen"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.descendants(matching: .any)["progress.reviewed"].label, "0")
-        XCTAssertEqual(app.descendants(matching: .any)["progress.queued"].label, "0")
+        // The header count is every photo in the view; there is no review progress (S07-A63).
+        XCTAssertEqual(app.descendants(matching: .any)["progress.button"].label, "240 photos in this view")
     }
 
     // UI-S04-A03 / A05: review the queue, remove one row, delete the rest, and see the count.

@@ -57,6 +57,14 @@ protocol DeletionPerformer: AnyObject {
     /// Never reads image data.
     func byteEstimates(_ ids: [AssetID]) async -> [AssetID: Int64]
     func delete(_ ids: [AssetID]) async -> DeletionResult
+    /// Capture dates from metadata, by asset ID, for the deletion list (S07-A68). Missing keys are unknown.
+    /// Never reads image data.
+    func creationDates(_ ids: [AssetID]) async -> [AssetID: Date]
+}
+
+extension DeletionPerformer {
+    /// Adapters without metadata dates report none; the list then shows the size only.
+    func creationDates(_ ids: [AssetID]) async -> [AssetID: Date] { [:] }
 }
 
 /// How a journaled deletion ended locally.

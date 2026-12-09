@@ -14,12 +14,18 @@ struct RootView: View {
     @ObservedObject var appearance: AppearanceStore
     @ObservedObject var guide: GuideStore
     @ObservedObject var profile: ProfileStore
+    @ObservedObject var language: LanguageStore
     @Environment(\.scenePhase) private var scenePhase
     @State private var menuOpen = false
     /// The pushed menu page. The gallery stays underneath, so Back finds it where it was.
     @State private var path: [MenuDestination] = []
+    /// The first page came from the drawer: Back from it returns to the open drawer (S07-A65). Programmatic
+    /// returns (Reset, practice, the gesture guide) clear it first.
+    @State private var returnsToDrawer = false
     /// The gesture practice, over everything; the gallery underneath keeps its scroll, sort and filter.
     @State private var practiceOpen = false
+    /// The gesture guide over a demo photo, when the gallery has no photo to show it on (S07-A53).
+    @State private var guideDemoOpen = false
 
     var body: some View {
         ZStack {
@@ -42,27 +48,30 @@ struct RootView: View {
                             // Pages keep the fixed dark theme, as sheets do.
                             Group {
                                 switch destination {
-                                case .settings: SettingsView(appearance: appearance)
+                                case .settings:
+                                    SettingsView(actions: actions, insights: insights, gallery: store)
+                                case .appearance: AppearanceView(appearance: appearance)
                                 case .help:
-                                    HelpView(practice: { practiceOpen = true }) {
-                                        // Back to the grid; the next photo opened shows the guide (S07-A15).
-                                        guide.reset()
-                                        path = []
-                                    }
-                                case .analytics: AnalyticsView(pending: pending)
-                                case .profile:
-                                    // After Reset App Data: back to the gallery with first-launch defaults (S07-A31).
-                                    ProfileView(profile: profile, gallery: store, actions: actions, pending: pending) {
+                                    HelpView(appearance: appearance, practice: { practiceOpen = true }) { showGuide() }
+                                case .analytics:
+                                    // After Reset: back to the gallery with first-launch defaults (S07-A31, S07-A51).
+                                    AnalyticsView(pending: pending, profile: profile, actions: actions) {
+                                        returnsToDrawer = false
                                         menuOpen = false
                                         path = []
                                     }
+                                case .profile: ProfileView(language: language)
+                                case .language: LanguageView(language: language)
                                 }
                             }
                             .environment(\.palette, .default)
                         }
                     }
                     // A drawer entry replaces whatever was pushed; Analytics is pushed from Profile (S07-A37).
-                    SideMenu(isOpen: $menuOpen) { destination in path = [destination] }
+                    SideMenu(isOpen: $menuOpen) { destination in
+                        returnsToDrawer = true
+                        path = [destination]
+                    }
                 }
             case .explain, .requesting, .denied, .restricted, .unsupported:
                 AccessView(store: store) { practiceOpen = true }
@@ -77,20 +86,32 @@ struct RootView: View {
                 showsSwipeHintText: appearance.showsSwipeHintText
             ) {
                 practiceOpen = false
+                returnsToDrawer = false
                 path = []
             }
         }
-        .sheet(isPresented: $insights.isPresented) {
-            InsightsView(insights: insights, gallery: store, pending: pending)
+        .fullScreenCover(isPresented: $guideDemoOpen) {
+            PracticeView(
+                advanceDirection: actions.advanceDirection, palette: appearance.sheetPalette,
+                showsSwipeHintText: appearance.showsSwipeHintText, mode: .guide
+            ) {
+                guideDemoOpen = false
+            }
         }
         .background(EmptyView().sheet(isPresented: $pending.isPresented) {
             // Sheets keep the fixed dark theme.
-            PendingView(pending: pending, gallery: store, loader: viewer.loader).environment(\.palette, appearance.sheetPalette)
+            PendingView(pending: pending, gallery: store, actions: actions, loader: viewer.loader).environment(\.palette, appearance.sheetPalette)
         })
         .onAppear { store.start() }
         // Leaving Profile cancels a running estimate; pushing Analytics over it does not (S07-A30, S07-A37).
         .onChange(of: path) { pages in
             if !pages.contains(.profile) { profile.cancelEstimate() }
+            // Back from a page opened in the drawer: the gallery underneath, at its scroll position, with the
+            // drawer open again; nested pages went back one level first (S07-A65).
+            if pages.isEmpty, returnsToDrawer {
+                returnsToDrawer = false
+                menuOpen = true
+            }
         }
         .onChange(of: scenePhase) { phase in
             switch phase {
@@ -107,6 +128,23 @@ struct RootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             store.didReceiveMemoryWarning()
+        }
+        // The chosen language for every screen, sheet and cover below, applied without a restart (S07-A60).
+        .environment(\.locale, language.language.locale)
+    }
+
+    /// Help › Show gesture guide (S07-A53): the guide's dismissals are cleared, then the first photo of the
+    /// current gallery order opens with the guide; with no photo, the guide opens over a demo photo.
+    private func showGuide() {
+        guide.reset()
+        returnsToDrawer = false
+        path = []
+        menuOpen = false
+        if case .gallery = store.screen, store.assets.count > 0 {
+            viewer.open(store.assets.id(at: 0))
+            actions.setZoomed(false)
+        } else {
+            guideDemoOpen = true
         }
     }
 }

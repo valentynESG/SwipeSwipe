@@ -19,6 +19,19 @@ final class PhotoKitDeletion: DeletionPerformer {
         await Self.byteEstimates(ids.map(\.rawValue))
     }
 
+    func creationDates(_ ids: [AssetID]) async -> [AssetID: Date] {
+        await Self.creationDates(ids.map(\.rawValue))
+    }
+
+    /// Metadata only: a fetch of the assets' records, no image or network request.
+    nonisolated static func creationDates(_ identifiers: [String]) async -> [AssetID: Date] {
+        var dates: [AssetID: Date] = [:]
+        PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil).enumerateObjects { asset, _, _ in
+            if let date = asset.creationDate { dates[AssetID(rawValue: asset.localIdentifier)] = date }
+        }
+        return dates
+    }
+
     nonisolated static func byteEstimates(_ identifiers: [String]) async -> [AssetID: Int64] {
         PhotoKitSizes.estimates(for: identifiers).compactMapValues(\.bytes)
     }

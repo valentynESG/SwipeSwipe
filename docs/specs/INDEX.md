@@ -9,6 +9,6 @@
 | [S04](S04.md) | Durable deletion | r1 · approved 2026-12-03 · implemented locally; type-check green; unit run 1 red (2 cases, fixed in source), re-run and build await the owner run; manual checks pending; CI deferred |
 | [S05](S05.md) | Progress, filters and estimates | r1 · approved 2026-12-03 · implemented locally; type-check green; local unit and build await the owner run; manual checks pending; CI deferred |
 | [S06](S06.md) | Release verification | r1 · approved 2026-12-03 · implemented locally; type-check green; unit, build and Release build await the owner run (2026-12-03 attempts stalled before testing, 0 executed); UI cases for A01–A04 written (CI only); device, accessibility and CI evidence pending; not release-ready |
-| [S07](S07.md) | Viewer, gestures and appearance | r12 · approved 2026-12-05 (r1 to r3 2026-12-03, r4 to r8 2026-12-04, r9 to r11 2026-12-05) · in progress locally; unit run, build and device checks pending; CI deferred |
+| [S07](S07.md) | Viewer, gestures and appearance | r16 · approved 2026-12-09 (r15 and r16 2026-12-09; r13 and r14 2026-12-08; r1 to r3 2026-12-03, r4 to r8 2026-12-04, r9 to r12 2026-12-05) · in progress locally; unit run, build and device checks pending; CI deferred |
 
 Implement in listed order. Approvals belong in APPROVALS.md. Changed behavior requires a new revision.

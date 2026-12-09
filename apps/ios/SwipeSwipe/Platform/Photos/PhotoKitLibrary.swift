@@ -224,7 +224,7 @@ final class PhotoKitLibrary: NSObject, PHPhotoLibraryChangeObserver, @unchecked 
         snapshot.availableCount = entries.count
         snapshot.isRearrangement = rearranged
         // Photo sort applies only to the flat view (S07-A32).
-        if order == .largestFirst, !presentation.isGrouped {
+        if order.usesSizes, !presentation.isGrouped {
             snapshot.sizes = sizes
             snapshot.sizesPending = SizeScan.missing(in: arranged, sizes: sizes).count
         }
@@ -237,7 +237,7 @@ final class PhotoKitLibrary: NSObject, PHPhotoLibraryChangeObserver, @unchecked 
     /// estimates in batches. Each batch is a separate queue item, so rendition requests interleave.
     private func startSizeScan() {
         scanSerial += 1
-        guard order == .largestFirst, !presentation.isGrouped, currentSink != nil else { return }
+        guard order.usesSizes, !presentation.isGrouped, currentSink != nil else { return }
         let missing = SizeScan.missing(in: LibraryArrangement.scoped(entries, scope: scope), sizes: sizes)
         guard !missing.isEmpty else { return }
         lastSizePublish = ProcessInfo.processInfo.systemUptime

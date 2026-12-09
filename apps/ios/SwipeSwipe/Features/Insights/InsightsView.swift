@@ -1,71 +1,40 @@
 import SwiftUI
 
-/// Opens the Progress screen from the grid header: the remaining count of the current scope, on one
-/// line, compact ("23K") when the header is tight; VoiceOver always reads the exact count (S07-A09).
+/// The number of photos in the current view (filters and scope applied) beside a chart icon; not a button
+/// (S07-A63). Compact ("23K") when the header is tight; VoiceOver reads the exact count (S07-A09).
 struct ProgressButton: View {
-    @ObservedObject var insights: InsightsStore
+    @ObservedObject var gallery: GalleryStore
     var compact = false
     @Environment(\.palette) private var palette
     @Environment(\.locale) private var locale
 
     var body: some View {
-        Button {
-            insights.present()
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "chart.bar")
-                Text(HeaderCount.text(insights.progress.remaining, compact: compact, locale: locale))
-                    .font(.subheadline.weight(.bold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-            .padding(.horizontal, 4)
-            .frame(minWidth: 44, minHeight: 44)
+        HStack(spacing: 4) {
+            Image(systemName: "chart.bar")
+            Text(HeaderCount.text(gallery.assets.count, compact: compact, locale: locale))
+                .font(.subheadline.weight(.bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
         }
+        .padding(.horizontal, 2)
+        .frame(minWidth: 44, minHeight: 44)
         .foregroundColor(palette.accent)
-        .accessibilityLabel(
-            Text(L10n.format("progress.button", insights.progress.remaining)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(L10n.format("progress.count", gallery.assets.count, locale: locale)))
         .accessibilityIdentifier("progress.button")
     }
 }
 
-/// Review progress, the latest-N scope, Review again and deletion totals (S05).
-struct InsightsView: View {
+/// Settings › Photos Shown (S07-A62, S05-A01): all photos or the newest N.
+struct ScopeSection: View {
     @ObservedObject var insights: InsightsStore
     @ObservedObject var gallery: GalleryStore
-    @ObservedObject var pending: PendingStore
     @State private var latestSelected = false
     @FocusState private var inputFocused: Bool
+    @Environment(\.locale) private var locale
 
     var body: some View {
-        NavigationView {
-            Form {
-                scopeSection
-                progressSection
-                totalsSection
-            }
-            .scrollContentBackground(.hidden)
-            .background(Theme.background.ignoresSafeArea())
-            .navigationTitle(Text("progress.title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("progress.done") { insights.isPresented = false }
-                        .foregroundColor(Theme.accent)
-                        .accessibilityIdentifier("progress.done")
-                }
-            }
-        }
-        .navigationViewStyle(.stack)
-        .preferredColorScheme(.dark)
-        .onAppear { latestSelected = insights.isLatest }
-        .accessibilityIdentifier("progress.screen")
-    }
-
-    // MARK: Scope (S05-A01)
-
-    private var scopeSection: some View {
         Section {
             Picker("progress.scope", selection: $latestSelected) {
                 Text("progress.scope.all").tag(false)
@@ -100,8 +69,8 @@ struct InsightsView: View {
             }
             Text(
                 L10n.format(
-                    "progress.scope.showing", L10n.number(insights.progress.inScope),
-                    L10n.number(insights.progress.available)))
+                    "progress.scope.showing", L10n.number(gallery.assets.count, locale: locale),
+                    L10n.number(max(gallery.availableCount, gallery.assets.count), locale: locale), locale: locale))
             .foregroundColor(Theme.secondary)
             .accessibilityIdentifier("progress.scope.showing")
             if insights.isClamped {
@@ -114,61 +83,10 @@ struct InsightsView: View {
             Text("progress.scope")
         }
         .listRowBackground(Theme.placeholder)
-    }
-
-    // MARK: Progress (S05-A03, S05-A04)
-
-    private var progressSection: some View {
-        Section {
-            row("progress.remaining", insights.progress.remaining, id: "progress.remaining")
-            if insights.progress.unverified > 0 {
-                Text(L10n.format("progress.unverified", insights.progress.unverified))
-                .font(.footnote)
-                .foregroundColor(Theme.secondary)
-                .accessibilityIdentifier("progress.unverified")
-            }
-            row("progress.reviewed", insights.progress.reviewed, id: "progress.reviewed")
-            row("progress.queued", insights.progress.queued, id: "progress.queued")
-            row("progress.unavailable", insights.progress.unavailable, id: "progress.unavailable")
-            Button {
-                insights.reviewAgain()
-            } label: {
-                Label("progress.reviewAgain", systemImage: "arrow.counterclockwise")
-            }
-            .foregroundColor(Theme.accent)
-            .disabled(!insights.canReviewAgain)
-            .accessibilityIdentifier("progress.reviewAgain")
-        } header: {
-            Text("progress.section.progress")
-        } footer: {
-            Text("progress.footer.progress").foregroundColor(Theme.secondary)
+        .onAppear {
+            insights.syncInput()
+            latestSelected = insights.isLatest
         }
-        .listRowBackground(Theme.placeholder)
-    }
-
-    // MARK: Totals (S05-A06)
-
-    private var totalsSection: some View {
-        Section {
-            DeletionTotalsRows(totals: pending.totals, idPrefix: "progress")
-        } header: {
-            Text("progress.section.deleted")
-        } footer: {
-            Text("progress.footer.deleted").foregroundColor(Theme.secondary)
-        }
-        .listRowBackground(Theme.placeholder)
-    }
-
-    private func row(_ key: LocalizedStringKey, _ value: Int, id: String) -> some View {
-        HStack {
-            Text(key).foregroundColor(Theme.title)
-            Spacer()
-            Text(value, format: .number)
-                .foregroundColor(Theme.title)
-                .monospacedDigit()
-                .accessibilityIdentifier(id)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -205,10 +123,12 @@ struct DeletionTotalsRows: View {
         }
     }
 
-    /// "About 12 MB" from known sizes only, or "Unknown" when no size is known.
+    /// "About 12 MB" from known sizes only; "0 KB" with no confirmed deletion (S07-A51); "Unknown" when deletions
+    /// exist but no size is known.
     static func estimateText(_ totals: DeletionTotals) -> String {
+        if totals.deletedCount == 0 { return ByteText.text(0) }
         guard totals.knownSizeCount > 0 else {
-            return NSLocalizedString("progress.estimate.none", comment: "No known size")
+            return L10n.string("progress.estimate.none")
         }
         return L10n.format("progress.estimate.value", ByteText.text(totals.knownBytes))
     }

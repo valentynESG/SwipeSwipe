@@ -12,15 +12,17 @@ struct QueueBadgeButton: View {
             Button {
                 pending.present()
             } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: 3) {
+                    // The same glyph size and weight as Filters and Sort (S07-A69).
                     Image(systemName: "trash")
+                        .font(.title3.weight(.semibold))
                     Text(HeaderCount.text(pending.count, compact: compact, locale: locale))
                         .font(.subheadline.weight(.bold))
                         .monospacedDigit()
                         .lineLimit(1)
                         .fixedSize()
                 }
-                .padding(.horizontal, 4)
+                .padding(.horizontal, 2)
                 .frame(minWidth: 44, minHeight: 44)
             }
             .foregroundColor(palette.danger)
@@ -32,18 +34,23 @@ struct QueueBadgeButton: View {
 
 /// Review the queue, remove rows, and delete the selected photos through Photos (S04-A02 to S04-A05).
 struct PendingView: View {
+    /// Redraws with the chosen language (S07-A60).
+    @Environment(\.locale) private var locale
     /// The fixed dark theme with the chosen Delete accent (S07-A27).
     @Environment(\.palette) private var palette
     @ObservedObject var pending: PendingStore
     @ObservedObject var gallery: GalleryStore
+    /// Sizes and capture dates by asset ID, and the gallery shortcut (S07-A68).
+    @ObservedObject var actions: ActionStore
     /// The full-screen preview of one queued photo (S07-A28); new for each presentation of the screen.
     @StateObject private var preview: QueuePreviewStore
     /// The pushed preview. The list stays underneath, so Back finds it at the same scroll position.
     @State private var path: [AssetID] = []
 
-    init(pending: PendingStore, gallery: GalleryStore, loader: RenditionLoader) {
+    init(pending: PendingStore, gallery: GalleryStore, actions: ActionStore, loader: RenditionLoader) {
         _pending = ObservedObject(wrappedValue: pending)
         _gallery = ObservedObject(wrappedValue: gallery)
+        _actions = ObservedObject(wrappedValue: actions)
         _preview = StateObject(wrappedValue: QueuePreviewStore(loader: loader))
     }
 
@@ -62,8 +69,11 @@ struct PendingView: View {
                 } else {
                     // Rows are separated by spacing only (S07-A07).
                     List {
-                        ForEach(pending.queued, id: \.assetID) { entry in
+                        ForEach(Array(pending.queued.enumerated()), id: \.element.assetID) { position, entry in
                             row(entry)
+                                // Rows near the viewport are preheated; visible rows request first (S07-A57).
+                                .onAppear { gallery.listRowAppeared(position, in: queuedIDs) }
+                                .onDisappear { gallery.listRowDisappeared(position) }
                                 .listRowBackground(Theme.background)
                                 .listRowSeparator(.hidden)
                                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 8))
@@ -79,7 +89,8 @@ struct PendingView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("queue.done") { pending.isPresented = false }
+                    // Close keeps every checkbox for the next opening (S07-A67).
+                    Button("queue.close") { pending.isPresented = false }
                         .foregroundColor(Theme.accent)
                         .disabled(!pending.isIdle)
                         .accessibilityIdentifier("queue.done")
@@ -87,7 +98,7 @@ struct PendingView: View {
             }
             .navigationDestination(for: AssetID.self) { id in
                 // The trash button toggles the selection and pops back to the same list position (S07-A29).
-                QueuePhotoPreview(id: id, preview: preview, pending: pending, gallery: gallery) {
+                QueuePhotoPreview(id: id, preview: preview, pending: pending, gallery: gallery, actions: actions) {
                     path.removeAll { $0 == id }
                 }
             }
@@ -98,8 +109,11 @@ struct PendingView: View {
         }
         // Photos is answering: the screen stays until it does.
         .interactiveDismissDisabled(!pending.isIdle)
+        .onDisappear { gallery.endListPreheat() }
         .preferredColorScheme(.dark)
     }
+
+    private var queuedIDs: [AssetID] { pending.queued.map(\.assetID) }
 
     /// Thumbnail, reasons, then Remove from queue and the selection checkbox at the far right (S07-A07).
     /// The two buttons are independent: the checkbox only changes the next batch; the minus only takes the
@@ -123,6 +137,22 @@ struct PendingView: View {
             .frame(width: 56, height: 56)
             .clipShape(RoundedRectangle(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 2) {
+                // Size and capture date instead of a title (S07-A68), read once by asset ID.
+                if let size = MetadataRow.text(actions.size(of: id)) {
+                    Text(size)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(Theme.title)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("queue.size")
+                }
+                if let date = ViewerDate.text(for: actions.captureDate(of: id), locale: locale) {
+                    Text(date)
+                        .font(.footnote)
+                        .foregroundColor(Theme.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .accessibilityIdentifier("queue.date")
+                }
                 if let reason = reasonKey(entry) {
                     Text(LocalizedStringKey(reason))
                         .font(.footnote)
@@ -135,6 +165,24 @@ struct PendingView: View {
                 }
             }
             Spacer(minLength: 0)
+            // 4 pt apart, each with its own 44 × 44 pt target (S07-A55); the gallery shortcut first (S07-A68).
+            HStack(spacing: 4) {
+            Button {
+                actions.showInGallery(id)
+            } label: {
+                Image(systemName: "square.grid.2x2")
+                    .font(.title3)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .foregroundColor(Theme.accent)
+            .disabled(!pending.isIdle)
+            .accessibilityLabel(Text("queue.showInGallery"))
+            .accessibilityShowsLargeContentViewer {
+                Label("queue.showInGallery", systemImage: "square.grid.2x2")
+            }
+            .accessibilityIdentifier("queue.showInGallery")
             Button {
                 pending.removeRow(id)
             } label: {
@@ -161,14 +209,16 @@ struct PendingView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .disabled(!selectable || !pending.isIdle)
+            .disabled(!pending.canToggleSelection(id))
             .accessibilityLabel(Text("queue.select"))
             .accessibilityValue(Text(selected ? "queue.selected" : "queue.notSelected"))
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier("queue.select")
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("queue.row")
+        .task(id: id) { await actions.loadMetadata(for: id)?.value }
     }
 
     private func reasonKey(_ entry: PendingEntry) -> String? {
@@ -223,20 +273,38 @@ struct PendingView: View {
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("queue.liveWarning")
             }
-            Button {
-                pending.deleteSelected()
-            } label: {
-                HStack {
-                    if !pending.isIdle { ProgressView().tint(Theme.title) }
-                    Text(L10n.format("queue.deleteSelected", L10n.number(pending.selection.count)))
-                        .font(.body.weight(.semibold))
+            HStack(spacing: 10) {
+                Button {
+                    pending.deleteSelected()
+                } label: {
+                    HStack {
+                        if !pending.isIdle { ProgressView().tint(Theme.title) }
+                        Text(L10n.format("queue.deleteSelected", L10n.number(pending.selection.count)))
+                            .font(.body.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .buttonStyle(.borderedProminent)
+                .tint(palette.danger)
+                .disabled(!pending.canDelete)
+                .accessibilityIdentifier("queue.deleteSelected")
+                // Secondary, wider and brighter than before: unchecks the whole batch, then closes. The queue
+                // stays and Photos is never called (S07-A67). Delete Selected stays the primary button.
+                Button {
+                    pending.cancelBatch()
+                } label: {
+                    Text("queue.cancel")
+                        .font(.body.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(minWidth: 96, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .tint(palette.accentAlt)
+                .disabled(!(pending.phase == .idle || pending.phase == .checking))
+                .accessibilityHint(Text("queue.cancel.hint"))
+                .accessibilityIdentifier("queue.cancel")
             }
-            .buttonStyle(.borderedProminent)
-            .tint(palette.danger)
-            .disabled(!pending.canDelete)
-            .accessibilityIdentifier("queue.deleteSelected")
         }
         .padding(16)
     }
@@ -258,10 +326,13 @@ struct PendingView: View {
 /// row's selection, keyed by asset ID, then closes the preview (S07-A29); the photo stays in the queue and
 /// nothing is deleted here.
 struct QueuePhotoPreview: View {
+    /// Redraws with the chosen language (S07-A60).
+    @Environment(\.locale) private var locale
     let id: AssetID
     @ObservedObject var preview: QueuePreviewStore
     @ObservedObject var pending: PendingStore
     @ObservedObject var gallery: GalleryStore
+    @ObservedObject var actions: ActionStore
     /// Pops this preview; the queue below keeps its scroll position.
     let close: () -> Void
     @Environment(\.palette) private var palette
@@ -274,7 +345,7 @@ struct QueuePhotoPreview: View {
                     ZoomableImageView(
                         image: preview.shownID == id ? preview.image : gallery.image(for: id),
                         identity: id,
-                        label: NSLocalizedString("viewer.image", comment: "Viewer image label"),
+                        label: L10n.string("viewer.image"),
                         position: "",
                         navigates: false)
                     status
@@ -287,14 +358,23 @@ struct QueuePhotoPreview: View {
                 .padding(.vertical, 12)
         }
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle(Text("queue.preview.title"))
+        // Size and capture date instead of a title (S07-A68).
+        .navigationTitle(Text(verbatim: title))
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { preview.close(id) }
         .accessibilityIdentifier("queue.preview")
     }
 
     private var isSelected: Bool { pending.selection.contains(id) }
-    private var isEnabled: Bool { pending.isSelectable(id) && pending.isIdle }
+
+    private var title: String {
+        let parts = [
+            MetadataRow.text(actions.size(of: id)), ViewerDate.text(for: actions.captureDate(of: id), locale: locale),
+        ].compactMap { $0 }
+        return parts.isEmpty ? L10n.string("queue.preview.title") : parts.joined(separator: " · ")
+    }
+    /// Enabled for selected and not selected photos alike, also while the screen still checks rows (S07-A56).
+    private var isEnabled: Bool { pending.canToggleSelection(id) }
 
     /// Filled when the photo is selected for the next deletion, outlined when not.
     private var trashButton: some View {

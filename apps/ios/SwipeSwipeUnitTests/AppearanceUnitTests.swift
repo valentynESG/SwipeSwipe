@@ -109,7 +109,7 @@ final class AppearanceUnitTests: XCTestCase {
         let undo = fixture.actions.undoRecord
         XCTAssertNil(fixture.actions.swipeEnded(translation: CGSize(width: 0, height: 120)))
         XCTAssertEqual(fixture.viewer.route, .grid, "down returns to the grid")
-        XCTAssertFalse(fixture.actions.isReviewed(id(2)), "the shown photo is unchanged")
+        XCTAssertNil(fixture.favorites.flags[id(2)], "the shown photo is unchanged")
         XCTAssertFalse(fixture.pending.contains(id(2)))
         XCTAssertEqual(fixture.actions.undoRecord, undo, "and so is the Undo")
         XCTAssertTrue(fixture.log.events.isEmpty, "nothing is read or written")
@@ -149,7 +149,6 @@ final class AppearanceUnitTests: XCTestCase {
         XCTAssertEqual(fixture.viewer.selectedID, id(3))
         fixture.actions.navigate(.next)
         XCTAssertEqual(fixture.viewer.selectedID, id(3), "no neighbor: stays on the last photo")
-        XCTAssertEqual(fixture.actions.reviewed, [id(0)], "navigation reviews nothing")
         XCTAssertTrue(fixture.log.events.isEmpty, "nothing is read or written")
         XCTAssertNil(fixture.actions.undoRecord)
 
@@ -235,7 +234,7 @@ final class AppearanceUnitTests: XCTestCase {
         XCTAssertTrue(fixture.deletion.deleted.isEmpty, "deletion still needs the queue confirmation")
     }
 
-    func testUnitS07A05_skipLeavesRightThenSavesAndAdvancesOnce() async {
+    func testUnitS07A05_skipLeavesRightThenAdvancesOnce() async {
         var fixture = ActionFixture(count: 5, exitDuration: 0.2)
         fixture.start()
         fixture.open(1)
@@ -245,7 +244,7 @@ final class AppearanceUnitTests: XCTestCase {
         XCTAssertNil(fixture.actions.perform(.skip), "no duplicate during the transition")
         XCTAssertNil(fixture.actions.perform(.queue))
         await task?.value
-        XCTAssertEqual(fixture.actions.reviewed, [id(1)], "saved once")
+        XCTAssertTrue(fixture.reviews.reviewed.isEmpty, "nothing is saved (S07-A63)")
         XCTAssertEqual(fixture.viewer.selectedID, id(2), "advances once")
         XCTAssertEqual(fixture.actions.card, .rest(animated: false))
         XCTAssertEqual(fixture.feedback.successes, 1)
@@ -264,7 +263,7 @@ final class AppearanceUnitTests: XCTestCase {
         XCTAssertEqual(fixture.viewer.route, .grid)
         XCTAssertEqual(fixture.viewer.selectedID, id(2), "the grid shows this photo")
         XCTAssertEqual(fixture.actions.card, .rest(animated: false))
-        XCTAssertTrue(fixture.actions.reviewed.isEmpty)
+        XCTAssertTrue(fixture.reviews.reviewed.isEmpty)
     }
 
     func testUnitS07A05_favoriteIsAcknowledgedThenTheNextPhotoArrives() async {
@@ -289,19 +288,27 @@ final class AppearanceUnitTests: XCTestCase {
         XCTAssertEqual(fixture.actions.failure?.problem, .favoriteRejected)
     }
 
-    func testUnitS07A05_tapSlidesInFromItsSide() {
-        var fixture = ActionFixture(count: 5, exitDuration: 0.2)
+    /// Taps move in the swipe style (S07-A43): the card leaves toward the opposite side while the neighbor shows
+    /// underneath, then the neighbor is the shown photo; nothing else changes.
+    func testUnitS07A43_tapLeavesInTheSwipeStyleTowardItsDirection() async {
+        var fixture = ActionFixture(count: 5, exitDuration: 0.05)
         fixture.start()
         fixture.open(2)
-        fixture.actions.navigate(.next)
+        let next = fixture.actions.navigate(.next)
+        XCTAssertEqual(fixture.actions.card, .leaving(.left), "a right-side tap: the card leaves left")
+        XCTAssertEqual(fixture.actions.revealedNextID, id(3), "the next photo shows underneath")
+        XCTAssertNil(fixture.actions.navigate(.next), "a second tap waits for the move")
+        await next?.value
         XCTAssertEqual(fixture.viewer.selectedID, id(3))
-        XCTAssertEqual(fixture.actions.card, .arriving(.next))
-        fixture.actions.navigate(.next)
-        XCTAssertEqual(fixture.viewer.selectedID, id(3), "a second tap waits for the slide to settle")
-        fixture.actions.settleArrival()
-        fixture.actions.navigate(.previous)
-        XCTAssertEqual(fixture.actions.card, .arriving(.previous))
+        XCTAssertEqual(fixture.actions.card, .rest(animated: false))
+        let previous = fixture.actions.navigate(.previous)
+        XCTAssertEqual(fixture.actions.card, .leaving(.right))
+        XCTAssertEqual(fixture.actions.revealedNextID, id(2))
+        await previous?.value
         XCTAssertEqual(fixture.viewer.selectedID, id(2), "the filmstrip follows the selection")
+        XCTAssertTrue(fixture.reviews.reviewed.isEmpty, "taps save nothing")
+        XCTAssertTrue(fixture.actions.undoHistory.isEmpty)
+        XCTAssertTrue(fixture.log.events.isEmpty, "nothing is read or written")
     }
 
     func testUnitS07A05_failedWriteRestoresTheCardAndShowsTheError() async {
@@ -782,37 +789,67 @@ final class AppearanceUnitTests: XCTestCase {
 
     // MARK: S07-A19 to A22 (r7)
 
-    /// A repeated delete swipe, or the Queue button, on a queued photo changes nothing; Undo and removal
-    /// still work afterwards.
-    func testUnitS07A19_repeatedEnqueueKeepsPhotoQueueAndUndo() async {
+    /// A left swipe on a queued photo keeps it queued, adds no Undo or haptic, and steps once to the next photo in
+    /// the viewer order, also onto a queued one; at the end it stays (S07-A44, amending S07-A19).
+    func testUnitS07A44_leftSwipeOnAQueuedPhotoStepsToTheNextPhoto() async {
         var fixture = ActionFixture(count: 6)
         fixture.start()
         fixture.open(2)
         await fixture.actions.swipeEnded(translation: CGSize(width: -120, height: 0))?.value
-        XCTAssertEqual(fixture.viewer.selectedID, id(3))
-        let undo = fixture.actions.undoRecord
+        await fixture.actions.swipeEnded(translation: CGSize(width: -120, height: 0))?.value
+        XCTAssertEqual(fixture.viewer.selectedID, id(4), "two new queueings, one step each")
+        fixture.actions.navigate(.previous)
         fixture.actions.navigate(.previous)
         XCTAssertEqual(fixture.viewer.selectedID, id(2))
+        let history = fixture.actions.undoHistory
+        let successes = fixture.feedback.successes
 
-        for _ in 0..<3 {
-            fixture.actions.swipeChanged(translation: CGSize(width: -120, height: 0))
-            XCTAssertNil(fixture.actions.revealedNextID, "nothing to reveal: the photo will not leave")
-            XCTAssertNil(fixture.actions.swipeEnded(translation: CGSize(width: -120, height: 0)))
-            XCTAssertNil(fixture.actions.perform(.queue), "the reducer stays idempotent; the filled button removes instead (S07-A24)")
-        }
-        XCTAssertEqual(fixture.viewer.selectedID, id(2), "the same photo")
-        XCTAssertTrue(fixture.pending.contains(id(2)), "still queued")
-        XCTAssertEqual(fixture.pending.count, 1, "the same count")
-        XCTAssertEqual(fixture.actions.undoRecord, undo, "the same Undo")
-        XCTAssertEqual(fixture.feedback.successes, 1, "no new haptic")
-        XCTAssertEqual(fixture.actions.card, .rest(animated: true), "the card settles back")
-        XCTAssertEqual(fixture.queue.entries.map(\.assetID), [id(2)], "one row")
+        fixture.actions.swipeChanged(translation: CGSize(width: -120, height: 0))
+        XCTAssertEqual(fixture.actions.revealedNextID, id(3), "the next photo shows underneath, queued or not")
+        await fixture.actions.swipeEnded(translation: CGSize(width: -120, height: 0))?.value
+        XCTAssertEqual(fixture.viewer.selectedID, id(3), "one step onto the queued neighbor")
+        await fixture.actions.swipeEnded(translation: CGSize(width: -120, height: 0))?.value
+        XCTAssertEqual(fixture.viewer.selectedID, id(4), "two consecutive queued photos: one step each")
+        XCTAssertEqual(fixture.pending.queuedIDs, [id(2), id(3)], "both stay queued")
+        XCTAssertEqual(fixture.queue.entries.count, 2, "no new row")
+        XCTAssertEqual(fixture.actions.undoHistory, history, "no new Undo")
+        XCTAssertEqual(fixture.feedback.successes, successes, "no haptic")
 
-        await fixture.actions.undo()?.value
-        XCTAssertFalse(fixture.pending.contains(id(2)), "Undo still removes it")
+        // No next photo: the card settles back on the same photo.
+        fixture.open(5)
         await fixture.actions.perform(.queue)?.value
+        fixture.actions.navigate(.next)
+        XCTAssertEqual(fixture.viewer.selectedID, id(5))
+        fixture.actions.swipeChanged(translation: CGSize(width: -120, height: 0))
+        XCTAssertNil(fixture.actions.revealedNextID, "nothing after the last photo")
+        XCTAssertNil(fixture.actions.swipeEnded(translation: CGSize(width: -120, height: 0)))
+        XCTAssertEqual(fixture.viewer.selectedID, id(5), "the last photo stays")
+        XCTAssertEqual(fixture.actions.card, .rest(animated: true))
+
+        // Undo and removal still work.
+        await fixture.actions.undo()?.value
+        XCTAssertFalse(fixture.pending.contains(id(5)), "Undo removes the newest queueing")
         fixture.pending.removeRow(id(2))
         XCTAssertFalse(fixture.pending.contains(id(2)), "removal still works")
+    }
+
+    /// With motion, the animated step resolves its target before the card leaves and moves exactly once.
+    func testUnitS07A44_animatedStepMovesOnceToTheTargetResolvedFirst() async {
+        var fixture = ActionFixture(count: 5, exitDuration: 0.05)
+        fixture.start()
+        fixture.open(1)
+        await fixture.actions.perform(.queue)?.value
+        await fixture.actions.perform(.queue)?.value
+        await fixture.actions.navigate(.previous)?.value
+        await fixture.actions.navigate(.previous)?.value
+        XCTAssertEqual(fixture.viewer.selectedID, id(1))
+        let task = fixture.actions.swipeEnded(translation: CGSize(width: -120, height: 0))
+        XCTAssertEqual(fixture.actions.card, .leaving(.left))
+        XCTAssertEqual(fixture.actions.revealedNextID, id(2))
+        XCTAssertNil(fixture.actions.swipeEnded(translation: CGSize(width: -120, height: 0)), "a second swipe waits")
+        await task?.value
+        XCTAssertEqual(fixture.viewer.selectedID, id(2), "exactly one step")
+        XCTAssertEqual(fixture.actions.card, .rest(animated: false))
     }
 
     /// Each accepted swipe queues one photo and moves exactly one position, in both modes, through
@@ -837,7 +874,8 @@ final class AppearanceUnitTests: XCTestCase {
         await fixture.actions.swipeEnded(translation: CGSize(width: -120, height: 0))?.value
         XCTAssertEqual(fixture.viewer.selectedID, id(4), "one step onto the already queued photo 4")
         await fixture.actions.swipeEnded(translation: CGSize(width: -120, height: 0))?.value
-        XCTAssertEqual(fixture.viewer.selectedID, id(4), "photo 4 is queued: nothing moves (S07-A19)")
+        XCTAssertEqual(
+            fixture.viewer.selectedID, id(5), "photo 4 is queued: one step to the next photo in the viewer order (S07-A44)")
         XCTAssertEqual(fixture.pending.count, 7, "photos 1 to 7 once each")
 
         fixture.open(0)
@@ -941,7 +979,7 @@ final class AppearanceUnitTests: XCTestCase {
 
     /// The filled trash button takes the photo out of the queue and stays; a left swipe on the same queued
     /// photo changes nothing; the outlined button queues and moves one position.
-    func testUnitS07A24_filledTrashUnqueuesButLeftSwipeDoesNot() async {
+    func testUnitS07A24_filledTrashUnqueuesButLeftSwipeSteps() async {
         var fixture = ActionFixture(count: 6, reviewed: [2])
         fixture.start()
         fixture.open(2)
@@ -951,19 +989,20 @@ final class AppearanceUnitTests: XCTestCase {
         XCTAssertTrue(fixture.pending.contains(id(2)))
         XCTAssertEqual(fixture.feedback.successes, 1)
 
-        // Left swipe: nothing changes (S07-A19).
-        XCTAssertNil(fixture.actions.swipeEnded(translation: CGSize(width: -120, height: 0)))
+        // Left swipe: it stays queued and the viewer steps to the next photo (S07-A44).
+        await fixture.actions.swipeEnded(translation: CGSize(width: -120, height: 0))?.value
         XCTAssertTrue(fixture.pending.contains(id(2)), "the swipe leaves it queued")
+        XCTAssertEqual(fixture.viewer.selectedID, id(3))
+        fixture.actions.navigate(.previous)
         XCTAssertNotNil(fixture.actions.undoRecord)
 
-        // Filled button: out of the queue, same photo, earlier review state back, Undo dropped.
+        // Filled button: out of the queue, same photo, Undo dropped.
         XCTAssertTrue(fixture.actions.removeShownFromQueue())
         XCTAssertFalse(fixture.pending.contains(id(2)), "out of the queue")
         XCTAssertEqual(fixture.pending.count, 0, "the queue count drops at once")
         XCTAssertTrue(fixture.queue.entries.isEmpty, "the row is gone from the store")
         XCTAssertEqual(fixture.viewer.selectedID, id(2), "the photo stays open")
         XCTAssertEqual(fixture.viewer.route, .viewer)
-        XCTAssertTrue(fixture.actions.isReviewed(id(2)), "reviewed before queueing: still reviewed")
         XCTAssertNil(fixture.actions.undoRecord, "not undoable; the old Undo no longer applies")
         XCTAssertEqual(fixture.feedback.successes, 2, "one haptic")
         XCTAssertTrue(fixture.favorites.writes.isEmpty, "Photos is never touched")
@@ -973,15 +1012,6 @@ final class AppearanceUnitTests: XCTestCase {
         await fixture.actions.perform(.queue)?.value
         XCTAssertTrue(fixture.pending.contains(id(2)))
         XCTAssertEqual(fixture.viewer.selectedID, id(3))
-
-        // A photo that was not reviewed before goes back to unreviewed.
-        var fresh = ActionFixture(count: 4)
-        fresh.start()
-        fresh.open(1)
-        await fresh.actions.perform(.queue)?.value
-        fresh.actions.navigate(.previous)
-        XCTAssertTrue(fresh.actions.removeShownFromQueue())
-        XCTAssertFalse(fresh.actions.isReviewed(id(1)))
     }
 
     /// The hint text is On without a saved choice, for existing and new users; Off is saved and survives a
@@ -1095,6 +1125,287 @@ final class AppearanceUnitTests: XCTestCase {
         XCTAssertNotEqual(ActionBar.symbol(.queue, active: true), ActionBar.symbol(.queue, active: false))
         XCTAssertNotEqual(ActionBar.symbol(.favorite, active: true), ActionBar.symbol(.favorite, active: false))
     }
+
+    // MARK: S07-A40 to A57 (r13)
+
+    /// Smallest First: known sizes ascending, unknown last; Largest First descending, unknown last; the same
+    /// stable tie-breaks (newest date, then identifier); both read sizes (S07-A40).
+    func testUnitS07A40_smallestFirstAscendingUnknownLastWithStableTies() {
+        let entries = [
+            AssetEntry(id: id(0), date: Date(timeIntervalSince1970: 100)),
+            AssetEntry(id: id(1), date: Date(timeIntervalSince1970: 200)),
+            AssetEntry(id: id(2), date: Date(timeIntervalSince1970: 50)),
+            AssetEntry(id: id(3), date: Date(timeIntervalSince1970: 300)),
+            AssetEntry(id: id(4), date: Date(timeIntervalSince1970: 400)),
+        ]
+        let sizes: [AssetID: ByteEstimate] = [id(0): .known(5), id(1): .known(5), id(2): .known(10), id(3): .unknown]
+        XCTAssertEqual(
+            LibraryArrangement.arrange(entries, order: .smallestFirst, scope: .all, sizes: sizes).map(\.id),
+            [id(1), id(0), id(2), id(4), id(3)], "ties by newest; unknown and unread last, newest first")
+        XCTAssertEqual(
+            LibraryArrangement.arrange(entries, order: .largestFirst, scope: .all, sizes: sizes).map(\.id),
+            [id(2), id(1), id(0), id(4), id(3)])
+        XCTAssertEqual(DisplayOrder(stored: "smallest"), .smallestFirst)
+        XCTAssertTrue(DisplayOrder.smallestFirst.usesSizes)
+        XCTAssertTrue(DisplayOrder.largestFirst.usesSizes)
+        XCTAssertFalse(DisplayOrder.newestFirst.usesSizes)
+        XCTAssertEqual(DisplayOrder.smallestFirst.titleKey, "sort.smallest")
+    }
+
+    /// The metadata row's size: the gallery's estimate, else one offline metadata read; "Unknown size" (S07-A41).
+    func testUnitS07A41_viewerSizeIsReadOnceAndUnknownIsLabelled() async {
+        var fixture = ActionFixture(count: 4)
+        fixture.start()
+        fixture.open(1)
+        fixture.deletion.estimates[id(1)] = 2_400_000
+        XCTAssertNil(fixture.actions.size(of: id(1)), "nothing while it is read")
+        await fixture.actions.loadSize(for: id(1))?.value
+        XCTAssertEqual(fixture.actions.size(of: id(1)), .known(2_400_000))
+        XCTAssertNil(fixture.actions.loadSize(for: id(1)), "read once")
+        await fixture.actions.loadSize(for: id(2))?.value
+        XCTAssertEqual(fixture.actions.size(of: id(2)), .unknown)
+        XCTAssertEqual(MetadataRow.text(.unknown), "Unknown size")
+        XCTAssertNil(MetadataRow.text(nil))
+        XCTAssertEqual(MetadataRow.text(.known(2_400_000)), ByteText.text(2_400_000))
+    }
+
+    /// Favorite on a queued photo (S07-A45): Photos first, then out of the queue and reviewed, then the immediate
+    /// next neighbor (not the first unreviewed one); one Undo entry restores both.
+    func testUnitS07A45_favoriteOnAQueuedPhotoUnqueuesThenMovesToTheNextNeighbor() async {
+        var fixture = ActionFixture(count: 6, reviewed: [3])
+        fixture.start()
+        fixture.open(2)
+        await fixture.actions.perform(.queue)?.value
+        fixture.actions.navigate(.previous)
+        XCTAssertEqual(fixture.viewer.selectedID, id(2))
+        fixture.log.events = []
+
+        await fixture.actions.toggleFavorite()?.value
+        XCTAssertEqual(fixture.favorites.flags[id(2)], true)
+        XCTAssertFalse(fixture.pending.contains(id(2)), "out of the deletion queue")
+        XCTAssertEqual(fixture.viewer.selectedID, id(3), "the immediate next neighbor")
+        let write = fixture.log.events.firstIndex(of: "write \(id(2).rawValue) true")
+        let remove = fixture.log.events.firstIndex { $0.hasPrefix("remove \(id(2).rawValue)") }
+        XCTAssertNotNil(write)
+        XCTAssertNotNil(remove)
+        if let write, let remove { XCTAssertLessThan(write, remove, "Photos confirms before the queue changes") }
+        XCTAssertEqual(
+            fixture.actions.undoRecord?.change, .favoriteUnqueued(prior: false, queuedReview: false), "one entry")
+        XCTAssertEqual(fixture.actions.undoHistory.count, 2)
+
+        await fixture.actions.undo()?.value
+        XCTAssertEqual(fixture.favorites.flags[id(2)], false, "the Favorite is undone")
+        XCTAssertTrue(fixture.pending.contains(id(2)), "and the photo is queued again")
+        XCTAssertEqual(fixture.pending.entry(id(2))?.previousReview, false, "with its earlier review state")
+        XCTAssertEqual(fixture.viewer.selectedID, id(2))
+        await fixture.actions.undo()?.value
+        XCTAssertFalse(fixture.pending.contains(id(2)), "the second Undo reverses the queueing")
+        XCTAssertTrue(fixture.actions.undoHistory.isEmpty)
+    }
+
+    /// A failed Favorite keeps the photo and the queue; a failed queue update keeps the Favorite, offers Retry for
+    /// that update and moves only after it succeeds; with no next photo the viewer stays (S07-A45).
+    func testUnitS07A45_failuresKeepStateAndRetryFinishesOnlyTheQueueUpdate() async {
+        var fixture = ActionFixture(count: 4)
+        fixture.start()
+        fixture.open(1)
+        await fixture.actions.perform(.queue)?.value
+        fixture.actions.navigate(.previous)
+        fixture.favorites.writeResult = .rejected
+        await fixture.actions.perform(.favorite)?.value
+        XCTAssertEqual(fixture.actions.failure?.problem, .favoriteRejected)
+        XCTAssertTrue(fixture.pending.contains(id(1)), "still queued")
+        XCTAssertEqual(fixture.viewer.selectedID, id(1), "still shown")
+        XCTAssertEqual(fixture.actions.undoHistory.count, 1)
+
+        fixture.favorites.writeResult = .changed
+        fixture.queue.failSaves = true
+        await fixture.actions.perform(.favorite)?.value
+        XCTAssertEqual(fixture.favorites.flags[id(1)], true, "Photos holds the Favorite")
+        XCTAssertEqual(
+            fixture.actions.failure, .init(problem: .unqueueNotSaved, assetID: id(1), retry: .finishUnqueue(target: id(2))))
+        XCTAssertTrue(fixture.pending.contains(id(1)))
+        XCTAssertEqual(fixture.viewer.selectedID, id(1), "no move before the update")
+        fixture.queue.failSaves = false
+        fixture.actions.retry()
+        XCTAssertNil(fixture.actions.failure)
+        XCTAssertFalse(fixture.pending.contains(id(1)))
+        XCTAssertEqual(fixture.viewer.selectedID, id(2), "then the move")
+        XCTAssertEqual(fixture.favorites.writes.filter { $0.value }.count, 2, "Photos is not asked again by Retry")
+
+        // The last photo: no next neighbor, so it stays.
+        fixture.open(3)
+        await fixture.actions.perform(.queue)?.value
+        fixture.actions.navigate(.next)
+        await fixture.actions.perform(.favorite)?.value
+        XCTAssertFalse(fixture.pending.contains(id(3)))
+        XCTAssertEqual(fixture.viewer.selectedID, id(3), "no next photo: stays")
+    }
+
+    /// A Favorite can be queued and deleted through the normal flow (S07-A46).
+    func testUnitS07A46_favoriteDoesNotBlockQueueingOrDeletion() async {
+        var fixture = ActionFixture(count: 4)
+        fixture.start()
+        fixture.open(0)
+        await fixture.actions.toggleFavorite()?.value
+        XCTAssertTrue(fixture.actions.isFavorite(id(0)))
+        fixture.actions.navigate(.previous)
+        XCTAssertEqual(fixture.viewer.selectedID, id(0))
+        await fixture.actions.perform(.queue)?.value
+        XCTAssertTrue(fixture.pending.contains(id(0)), "a Favorite queues")
+        await fixture.pending.present()?.value
+        XCTAssertTrue(fixture.pending.selection.contains(id(0)), "and is selected")
+        await fixture.pending.deleteSelected()?.value
+        XCTAssertEqual(fixture.deletion.deleted, [id(0)], "and is deleted after the system confirmation")
+        XCTAssertFalse(fixture.actions.undoHistory.contains { $0.assetID == id(0) }, "deletion is never undone")
+    }
+
+    /// The heart toggles: filled sets Favorite off and stays; empty sets it on; swipe up only sets it (S07-A47).
+    func testUnitS07A47_heartTogglesAndSwipeUpOnlySets() async {
+        var fixture = ActionFixture(count: 4)
+        fixture.start()
+        fixture.open(1)
+        await fixture.actions.toggleFavorite()?.value
+        XCTAssertEqual(fixture.favorites.flags[id(1)], true)
+        XCTAssertEqual(fixture.viewer.selectedID, id(2), "on: moves as before")
+        fixture.actions.navigate(.previous)
+        await fixture.actions.toggleFavorite()?.value
+        XCTAssertEqual(fixture.favorites.flags[id(1)], false, "the filled heart sets it off")
+        XCTAssertFalse(fixture.actions.isFavorite(id(1)), "the badges follow at once")
+        XCTAssertEqual(fixture.viewer.selectedID, id(1), "and stays")
+        XCTAssertEqual(fixture.actions.undoRecord?.change, .favorite(prior: true, intended: false))
+
+        await fixture.actions.swipeEnded(translation: CGSize(width: 0, height: -120))?.value
+        XCTAssertEqual(fixture.favorites.flags[id(1)], true, "swipe up sets it")
+        fixture.actions.navigate(.previous)
+        let writes = fixture.favorites.writes.count
+        await fixture.actions.swipeEnded(translation: CGSize(width: 0, height: -120))?.value
+        XCTAssertEqual(fixture.favorites.flags[id(1)], true, "swipe up never clears it")
+        XCTAssertEqual(fixture.favorites.writes.count, writes)
+    }
+
+    /// Repeated Undo walks back the session history, last in first out, from the viewer or the grid (S07-A48).
+    func testUnitS07A48_repeatedUndoWalksBackTheSessionHistory() async {
+        var fixture = ActionFixture(count: 6)
+        fixture.start()
+        fixture.open(1)
+        await fixture.actions.perform(.queue)?.value
+        await fixture.actions.perform(.queue)?.value
+        fixture.actions.perform(.skip)
+        XCTAssertEqual(fixture.viewer.selectedID, id(4))
+        await fixture.actions.perform(.favorite)?.value
+        XCTAssertEqual(fixture.actions.undoHistory.map(\.assetID), [id(1), id(2), id(4)], "Skip adds no entry")
+
+        fixture.viewer.close()
+        fixture.actions.revalidateUndo()
+        XCTAssertEqual(fixture.actions.undoHistory.count, 3, "kept across screens and the foreground")
+        await fixture.actions.undo()?.value
+        XCTAssertEqual(fixture.favorites.flags[id(4)], false)
+        XCTAssertEqual(fixture.viewer.route, .viewer)
+        XCTAssertEqual(fixture.viewer.selectedID, id(4), "back to that photo")
+        await fixture.actions.undo()?.value
+        XCTAssertFalse(fixture.pending.contains(id(2)))
+        XCTAssertEqual(fixture.viewer.selectedID, id(2))
+        await fixture.actions.undo()?.value
+        XCTAssertFalse(fixture.pending.contains(id(1)))
+        XCTAssertEqual(fixture.viewer.selectedID, id(1))
+        XCTAssertTrue(fixture.actions.undoHistory.isEmpty)
+        XCTAssertFalse(fixture.actions.canUndo)
+        XCTAssertNil(fixture.actions.undo())
+
+        // A row removed on the queue screen drops only that photo's entries.
+        await fixture.actions.perform(.queue)?.value
+        await fixture.actions.perform(.queue)?.value
+        fixture.pending.removeRow(id(1))
+        XCTAssertEqual(fixture.actions.undoHistory.map(\.assetID), [id(2)])
+        fixture.actions.resetAfterAppDataReset()
+        XCTAssertTrue(fixture.actions.undoHistory.isEmpty, "Reset clears it")
+    }
+
+    /// Settings holds After Queueing; the drawer's Settings uses a gear; Appearance and Language are pages, not
+    /// drawer entries (S07-A49, S07-A50).
+    func testUnitS07A49_settingsGearAndPushedPages() {
+        XCTAssertEqual(MenuDestination.settings.symbol, "gearshape")
+        XCTAssertEqual(MenuDestination.drawer, [.profile, .settings, .help])
+        XCTAssertFalse(MenuDestination.drawer.contains(.appearance))
+        XCTAssertFalse(MenuDestination.drawer.contains(.language))
+        XCTAssertEqual(AppLanguage.allCases.map(\.nativeName), ["English", "Українська"])
+        XCTAssertEqual(PoweredByFooter.url?.absoluteString, "https://easysoftgroup.com")
+    }
+
+    /// With zero confirmed deletions the estimate reads zero, never "Unknown" (S07-A51).
+    func testUnitS07A51_zeroDeletionsShowAZeroEstimate() {
+        let zero = DeletionTotalsRows.estimateText(DeletionTotals())
+        XCTAssertEqual(zero, ByteText.text(0))
+        XCTAssertTrue(zero.contains("0"), zero)
+        XCTAssertEqual(
+            DeletionTotalsRows.estimateText(DeletionTotals(deletedCount: 2, knownBytes: 0, knownSizeCount: 0)),
+            "Unknown", "deletions without a known size stay unknown")
+    }
+
+    /// The practice screen observes whether the demo viewer is open, so it appears without another redraw; the
+    /// guide mode shows the guide on a demo photo (S07-A52, S07-A53).
+    func testUnitS07A52_practicePublishesTheOpenViewerAndGuideModeShowsTheGuide() async {
+        let session = PracticeSession(exitDuration: { 0 })
+        XCTAssertFalse(session.isViewerOpen)
+        session.start()
+        await waitUntil { session.isViewerOpen }
+        XCTAssertTrue(session.isViewerOpen)
+        XCTAssertEqual(session.viewer.route, .viewer)
+        XCTAssertEqual(
+            PracticeArt.cachedScene(1, size: CGSize(width: 30, height: 20)),
+            PracticeArt.cachedScene(1, size: CGSize(width: 30, height: 20)), "drawn once")
+
+        let guide = PracticeSession(mode: .guide, exitDuration: { 0 })
+        guide.start()
+        await waitUntil { guide.isViewerOpen }
+        guide.guide.viewerOpened()
+        XCTAssertTrue(guide.guide.showsGuide, "the guide shows over the demo photo")
+        XCTAssertTrue(guide.actions.inputBlocked)
+        guide.guide.dismissGuide()
+        XCTAssertFalse(guide.actions.inputBlocked)
+    }
+
+    /// The queue preview's button works for selected and not selected photos, also while the screen still checks;
+    /// a toggled row is not reselected by a later check (S07-A56).
+    func testUnitS07A56_previewToggleWorksInBothStatesAndDuringTheCheck() async {
+        var fixture = ActionFixture(count: 4)
+        fixture.start()
+        fixture.open(0)
+        await fixture.actions.perform(.queue)?.value
+        await fixture.actions.perform(.queue)?.value
+        await fixture.pending.present()?.value
+        XCTAssertTrue(fixture.pending.selection.contains(id(0)))
+        XCTAssertTrue(fixture.pending.toggleSelection(id(0)), "checked → unchecked")
+        XCTAssertTrue(fixture.pending.toggleSelection(id(0)), "unchecked → checked")
+        let check = fixture.pending.present()
+        XCTAssertEqual(fixture.pending.phase, .checking)
+        XCTAssertTrue(fixture.pending.canToggleSelection(id(1)))
+        XCTAssertTrue(fixture.pending.toggleSelection(id(1)), "enabled while the screen checks")
+        await check?.value
+        XCTAssertFalse(fixture.pending.selection.contains(id(1)), "the check does not reselect it")
+        XCTAssertTrue(fixture.pending.contains(id(1)), "still queued")
+    }
+
+    /// Queue rows near the viewport are preheated at the thumbnail size, stale rows stop, closing stops all; the
+    /// cache holds 120 grid-size thumbnails (S07-A57).
+    func testUnitS07A57_queueListPreheatsNearRowsAndStopsStaleOnes() {
+        var fixture = ActionFixture(count: 130)
+        fixture.start()
+        let loader = fixture.viewerFixture.gallery.loader
+        let ids = GalleryFixture.ids(120)
+        for position in 0..<10 { fixture.store.listRowAppeared(position, in: ids) }
+        XCTAssertTrue(loader.preheatStarted.contains(ids[15]), "rows below the viewport are preheated")
+        XCTAssertFalse(loader.preheatStarted.contains(ids[60]), "bounded")
+        for position in 0..<10 { fixture.store.listRowDisappeared(position) }
+        for position in 100..<110 { fixture.store.listRowAppeared(position, in: ids) }
+        XCTAssertTrue(loader.preheatStopped.contains(ids[15]), "stale rows stop")
+        XCTAssertTrue(loader.preheatStarted.contains(ids[95]))
+        fixture.store.endListPreheat()
+        XCTAssertTrue(loader.preheatStopped.contains(ids[95]), "closing stops the list's preheating")
+        XCTAssertGreaterThanOrEqual(GalleryStore.Limits().cacheCostLimit, 120 * 288 * 288 * 4 + 16 * 1024 * 1024)
+    }
+
 }
 
 /// Records appearance writes. Holds "RRGGBB" strings and one Boolean only. `writes` are the background's.

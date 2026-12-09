@@ -7,7 +7,10 @@ import UIKit
 final class GalleryStore: ObservableObject {
     struct Limits {
         var maxActiveRequests = 12
-        var cacheCostLimit = 32 * 1024 * 1024
+        /// Room for about 120 queued thumbnails at the grid size besides the visible grid (S07-A57).
+        var cacheCostLimit = 64 * 1024 * 1024
+        /// Rows preheated around the visible part of a list such as the queue screen (S07-A57).
+        var maxListPreheatExtra = 40
         var maxPreheatExtra = 120
     }
 
@@ -35,6 +38,10 @@ final class GalleryStore: ObservableObject {
     @Published private(set) var unavailableIDs: [AssetID] = []
     @Published var filter: Filter = .all
     @Published private(set) var sort: DisplayOrder
+    /// A sort is being arranged and took longer than `sortLoaderDelay` (S07-A69); the current grid stays.
+    @Published private(set) var isSorting = false
+    /// How long a sort may take before the inline loader shows; tests shorten it.
+    var sortLoaderDelay: TimeInterval = 0.3
     /// All photos or the latest N (S05-A01).
     @Published private(set) var scope: LibraryScope
     /// Authorized eligible photos before the scope.
@@ -59,6 +66,8 @@ final class GalleryStore: ObservableObject {
 
     /// Called on the main actor after each applied snapshot, with the list it replaced.
     var snapshotApplied: ((_ previous: any AssetList, _ snapshot: LibrarySnapshot) -> Void)?
+    /// A photo to show once the gallery holds it (S07-A68), with what to do then.
+    private var pendingFocus: (id: AssetID, show: (AssetID) -> Void)?
     /// Called when access is revoked and every asset was dropped.
     var libraryRevoked: (() -> Void)?
 
@@ -79,6 +88,11 @@ final class GalleryStore: ObservableObject {
     private var started = false
     private var requestInFlight = false
     private var sourceActive = false
+    /// The order of the last applied snapshot; `nil` before the first one of an activation.
+    private var shownOrder: DisplayOrder?
+    private var sortLoader: Task<Void, Never>?
+    /// Invalidations of snapshots skipped because a newer sort was requested; an inner `nil` means a full purge.
+    private var skippedInvalidated: Set<AssetID>?? = .none
     private var activationEpoch = 0
     private var generation = 0
 
@@ -190,6 +204,10 @@ final class GalleryStore: ObservableObject {
         sourceActive = true
         activationEpoch += 1
         generation = 0
+        // A new or ended activation: no earlier sort can finish, so the loader clears (S07-A69).
+        finishSortLoader()
+        shownOrder = nil
+        skippedInvalidated = .none
         let epoch = activationEpoch
         source.activate(order: sort, scope: scope) { [weak self] snapshot in
             Task { @MainActor [weak self] in
@@ -204,8 +222,32 @@ final class GalleryStore: ObservableObject {
         guard sourceActive, (epoch ?? activationEpoch) == activationEpoch, snapshot.generation > generation else {
             return
         }
-        let contiguous = snapshot.generation == generation + 1
+        // Only the latest sort is applied (S07-A69): a snapshot arranged for an older order is skipped, and its
+        // invalidations are carried to the next applied one so no stale thumbnail survives.
+        if shownOrder != nil, snapshot.order != sort {
+            let skippedContiguous = snapshot.generation == generation + 1
+            generation = snapshot.generation
+            switch skippedInvalidated {
+            case .none:
+                skippedInvalidated = .some(skippedContiguous ? snapshot.invalidated : nil)
+            case let .some(earlier?):
+                skippedInvalidated = .some(skippedContiguous ? snapshot.invalidated.map { earlier.union($0) } : nil)
+            case .some(nil):
+                break
+            }
+            return
+        }
+        var contiguous = snapshot.generation == generation + 1
         generation = snapshot.generation
+        var invalidatedNow = snapshot.invalidated
+        switch skippedInvalidated {
+        case .none: break
+        case let .some(earlier?): invalidatedNow = invalidatedNow.map { earlier.union($0) }
+        case .some(nil): contiguous = false
+        }
+        skippedInvalidated = .none
+        shownOrder = snapshot.order
+        if snapshot.order == sort { finishSortLoader() }
         let previous = assets
         // Arriving estimates move photos: keep the first visible one in view unless an anchor is set.
         let keep = pendingAnchor ?? (snapshot.isRearrangement ? firstVisibleID : nil)
@@ -217,7 +259,7 @@ final class GalleryStore: ObservableObject {
         similarityProgress = snapshot.similarityProgress
         preheatIndexIDs = [:]
         hasLoadedLibrary = true
-        if contiguous, let invalidated = snapshot.invalidated {
+        if contiguous, let invalidated = invalidatedNow {
             purge(invalidated)
             requestVisibleAgain()
         } else {
@@ -235,6 +277,14 @@ final class GalleryStore: ObservableObject {
             if assets.index(of: anchor) != nil { scroll(to: anchor) }
         }
         snapshotApplied?(previous, snapshot)
+        if current, let focus = pendingFocus {
+            pendingFocus = nil
+            // Still not shown once every filter is off: the photo left the library, so nothing opens.
+            if assets.index(of: focus.id) != nil {
+                scroll(to: focus.id)
+                focus.show(focus.id)
+            }
+        }
     }
 
     // MARK: Sort (S02-A03)
@@ -246,7 +296,31 @@ final class GalleryStore: ObservableObject {
         sort = order
         preferences?.save(sort: order)
         pendingAnchor = anchor ?? firstVisibleID
-        if sourceActive { source.setOrder(order) }
+        guard sourceActive else { return }
+        source.setOrder(order)
+        startSortLoader()
+    }
+
+    /// Shows the inline loader only when arranging takes noticeably long; a newer sort restarts the wait, and
+    /// returning to the shown order cancels it (S07-A69).
+    private func startSortLoader() {
+        sortLoader?.cancel()
+        guard shownOrder != sort else {
+            finishSortLoader()
+            return
+        }
+        let delay = sortLoaderDelay
+        sortLoader = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(max(0, delay) * 1_000_000_000))
+            guard !Task.isCancelled, let self, self.sourceActive, self.shownOrder != self.sort else { return }
+            self.isSorting = true
+        }
+    }
+
+    private func finishSortLoader() {
+        sortLoader?.cancel()
+        sortLoader = nil
+        if isSorting { isSorting = false }
     }
 
     /// Changes the scope, persists it and keeps `anchor` (the active photo) or the first visible item
@@ -317,6 +391,25 @@ final class GalleryStore: ObservableObject {
         return unavailableIDs.filter { assets.index(of: $0) != nil }
     }
 
+    /// Brings `id` into view by asset ID (S07-A68). When the current filters or scope hide it, the gallery
+    /// switches to All Photos (media, availability and scope back to all; grouping and sort kept) and shows the
+    /// photo when the new snapshot arrives. A later request replaces an earlier one.
+    func focus(on id: AssetID, show: @escaping (AssetID) -> Void) {
+        filter = .all
+        if assets.index(of: id) != nil {
+            pendingFocus = nil
+            scroll(to: id)
+            show(id)
+            return
+        }
+        pendingFocus = (id, show)
+        let hiddenByMedia = presentation.media != .all
+        let hiddenByScope = scope != .all
+        if hiddenByMedia { setMedia(.all, anchor: id) }
+        if hiddenByScope { setScope(.all, anchor: id) }
+        if !hiddenByMedia, !hiddenByScope { pendingFocus = nil }
+    }
+
     /// The photo's estimate for display: `nil` while not read yet.
     func size(of id: AssetID) -> ByteEstimate? { sizes[id] }
 
@@ -337,6 +430,10 @@ final class GalleryStore: ObservableObject {
         }
         activationEpoch += 1
         generation = 0
+        // A new or ended activation: no earlier sort can finish, so the loader clears (S07-A69).
+        finishSortLoader()
+        shownOrder = nil
+        skippedInvalidated = .none
         purgeAllRenditions()
         visible = [:]
         assets = EmptyAssetList()
@@ -380,6 +477,7 @@ final class GalleryStore: ObservableObject {
             loader.stopAllPreheating()
         }
         preheated = []
+        listPreheated = []
         preheatRange = 0..<0
         preheatIndexIDs = [:]
     }
@@ -559,6 +657,43 @@ final class GalleryStore: ObservableObject {
         loader.updatePreheat(start: Array(start), stop: Array(stop), size: thumbnailSize)
     }
 
+    // MARK: List preheat (S07-A57)
+
+    /// Rows of a non-grid list (the queue screen) on screen, by position in `listIDs`.
+    private var listVisible: Set<Int> = []
+    private var listPreheated: Set<AssetID> = []
+
+    /// A list row appeared: rows near the visible ones are preheated at the thumbnail size, so scrolling back
+    /// shows them without waiting; visible rows request through `thumbnailAppeared` first.
+    func listRowAppeared(_ position: Int, in listIDs: [AssetID]) {
+        listVisible.insert(position)
+        updateListPreheat(listIDs)
+    }
+
+    func listRowDisappeared(_ position: Int) {
+        listVisible.remove(position)
+    }
+
+    /// The list closed: its preheating stops, except for what the grid preheats itself.
+    func endListPreheat() {
+        listVisible = []
+        let stop = listPreheated.subtracting(preheated)
+        listPreheated = []
+        if !stop.isEmpty { loader.updatePreheat(start: [], stop: Array(stop), size: thumbnailSize) }
+    }
+
+    private func updateListPreheat(_ listIDs: [AssetID]) {
+        guard sourceActive, let lower = listVisible.min(), let upper = listVisible.max() else { return }
+        let range = PreheatWindow.range(
+            visible: lower...upper, count: listIDs.count, maxExtra: limits.maxListPreheatExtra)
+        let wanted = Set(listIDs[range]).subtracting(visible.keys)
+        let start = wanted.subtracting(listPreheated).subtracting(preheated)
+        let stop = listPreheated.subtracting(wanted).subtracting(preheated)
+        listPreheated = wanted
+        guard !start.isEmpty || !stop.isEmpty else { return }
+        loader.updatePreheat(start: Array(start), stop: Array(stop), size: thumbnailSize)
+    }
+
     // MARK: Lifecycle and memory
 
     func didBecomeActive() {
@@ -582,6 +717,7 @@ final class GalleryStore: ObservableObject {
         if !preheated.isEmpty {
             loader.stopAllPreheating()
             preheated = []
+            listPreheated = []
             preheatRange = 0..<0
             preheatIndexIDs = [:]
         }

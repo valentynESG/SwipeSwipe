@@ -223,6 +223,12 @@ struct GuideDismissals: Equatable, Sendable {
     var tapHint = false
 }
 
+/// The saved app language code (S07-A60); `nil` until the user chooses.
+protocol LanguageStoring: AnyObject {
+    func loadLanguage() -> String?
+    func saveLanguage(_ code: String)
+}
+
 protocol GuideStoring: AnyObject {
     func loadGuideDismissals() -> GuideDismissals
     func saveGuideDismissals(_ dismissals: GuideDismissals)

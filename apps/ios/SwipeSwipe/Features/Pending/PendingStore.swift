@@ -173,11 +173,32 @@ final class PendingStore: ObservableObject {
         return false
     }
 
-    /// Returns whether the selection changed; the queue preview closes only then (S07-A29).
+    /// A deletable row's selection can change while the screen is idle or still checking the other rows; never
+    /// while the selection is being journaled or deleted (S07-A56).
+    func canToggleSelection(_ id: AssetID) -> Bool {
+        (phase == .idle || phase == .checking) && isSelectable(id)
+    }
+
+    /// Returns whether the selection changed; the queue preview closes only then (S07-A29, S07-A56). A row the user
+    /// toggled counts as offered, so a check finishing later never reselects it.
     @discardableResult
     func toggleSelection(_ id: AssetID) -> Bool {
-        guard phase == .idle, isSelectable(id) else { return false }
+        guard canToggleSelection(id) else { return false }
         if selection.contains(id) { selection.remove(id) } else { selection.insert(id) }
+        offered.insert(id)
+        return true
+    }
+
+    /// Cancel (S07-A67): unchecks every photo of the current batch, offscreen rows included, and closes the
+    /// screen. Every queue row stays and Photos is never called; a check still running cannot reselect a row.
+    @discardableResult
+    func cancelBatch() -> Bool {
+        guard phase == .idle || phase == .checking else { return false }
+        selection = []
+        offered.formUnion(queued.map(\.assetID))
+        failure = nil
+        lastDeleted = nil
+        isPresented = false
         return true
     }
 

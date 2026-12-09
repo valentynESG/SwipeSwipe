@@ -2,8 +2,8 @@ import CoreGraphics
 import Foundation
 import UIKit
 
-/// The shared action reducer: Skip, Favorite (S03), Queue for Deletion (S04), one-level Undo, the
-/// Review again pass (S05-A04), the swipe and tap mapping and the card animations (S07-A04, S07-A05),
+/// The shared action reducer: Skip, Favorite (S03), Queue for Deletion (S04), the session Undo history (S07-A48), the
+/// swipe and tap mapping and the card animations (S07-A04, S07-A05),
 /// and each photo's Favorite state for the action row (S07-A11).
 /// Swipes and buttons enter through `perform(_:)`, so both follow the same rules (S03-A04). One action
 /// runs at a time: while it runs, every other action, swipe and Undo is ignored. Each Photos change is
@@ -40,15 +40,23 @@ final class ActionStore: ObservableObject {
         case undoNotSaved(reviewStillMarked: Bool)
         /// Photos does not allow deleting this photo, so it cannot be queued.
         case notDeletable
+        /// Photos holds the Favorite, but the photo could not leave the deletion queue yet (S07-A45).
+        case unqueueNotSaved
     }
 
     enum Retry: Equatable {
-        case skip
         case favorite
         case queue
         case undo
         /// Photos is already restored by an Undo: only its journaled local write remains.
         case completeUndo(UUID, ReviewChange?)
+        /// The filled heart: set Favorite off again (S07-A47).
+        case unfavorite
+        /// The Favorite of a queued photo is in Photos: only leaving the queue remains, then the move to
+        /// `target`, resolved before the action (S07-A45).
+        case finishUnqueue(target: AssetID?)
+        /// An Undo restored Photos; only putting the photo back in the queue remains (S07-A48).
+        case completeRequeue(previousReview: Bool)
     }
 
     struct Failure: Equatable {
@@ -58,34 +66,36 @@ final class ActionStore: ObservableObject {
         let retry: Retry?
     }
 
-    /// Feedback after the viewer returns to the grid (S03-A05).
-    enum Notice: Equatable {
-        case allReviewed
-        /// Nothing unreviewed follows in this order; earlier photos are still unreviewed.
-        case endReached
-        /// Every photo of the Review again pass was visited (S05-A04).
-        case reviewAgainFinished
-        /// No reviewed photo in the current scope to review again.
-        case nothingToReviewAgain
-    }
-
-    /// The single reversible change (D02): the latest successful favorite change or queue toggle.
+    /// One reversible change of this process's Undo history (S07-A48, amending D02).
     struct UndoRecord: Equatable {
         enum Change: Equatable {
             case favorite(prior: Bool, intended: Bool)
             case queued
+            /// Favorite set on a queued photo, which then left the queue: one entry (S07-A45). `prior` is the
+            /// flag before; `queuedReview` the queue row's saved earlier review state, restored on re-queueing.
+            case favoriteUnqueued(prior: Bool, queuedReview: Bool)
         }
 
         let assetID: AssetID
-        let priorReviewed: Bool
         let change: Change
     }
 
     @Published private(set) var phase: Phase = .idle
-    @Published private(set) var reviewed: Set<AssetID>
-    @Published private(set) var undoRecord: UndoRecord?
+    /// Last in, first out; memory only, so a fresh process starts empty (S07-A48).
+    @Published private(set) var undoHistory: [UndoRecord] = []
+    /// The entry the next Undo reverses.
+    var undoRecord: UndoRecord? { undoHistory.last }
+    /// A bound on the history; the oldest entries go first.
+    static let undoHistoryLimit = 200
+    /// Byte estimates read for the viewer's metadata row, offline metadata only (S07-A41). Memory only.
+    @Published private(set) var sizeEstimates: [AssetID: ByteEstimate] = [:]
+    private var sizeRequests: Set<AssetID> = []
+    /// Capture dates read for the deletion list; an inner `nil` is a date Photos does not know (S07-A68).
+    @Published private(set) var captureDates: [AssetID: Date?] = [:]
+    private var dateRequests: Set<AssetID> = []
+    /// The photo shown under a card leaving for a tap or a queued-photo swipe (S07-A43, S07-A44).
+    private var revealOverride: AssetID?
     @Published private(set) var failure: Failure?
-    @Published private(set) var notice: Notice?
     /// What an ongoing swipe would do if it ended now.
     @Published private(set) var swipeHint: SwipeIntent?
     /// The viewer card: following a drag, leaving after an accepted swipe, arriving after a tap, or at
@@ -110,8 +120,6 @@ final class ActionStore: ObservableObject {
     }
     /// Where the viewer goes after queueing (S04-A01).
     @Published private(set) var advanceDirection: AdvanceDirection
-    /// The running Review again pass; `nil` in normal browsing (S05-A04).
-    @Published private(set) var reviewAgain: ReviewAgainPass?
 
     let viewer: ViewerStore
     let pending: PendingStore
@@ -152,15 +160,21 @@ final class ActionStore: ObservableObject {
         self.now = now
         self.makeOperationID = makeOperationID
         self.exitDuration = exitDuration
-        reviewed = store.reviewedIDs()
         advanceDirection = pending.advanceDirection()
-        pending.onRemoved = { [weak self] id, restored in self?.queueRowRemoved(id, restoredReview: restored) }
+        pending.onRemoved = { [weak self] id, _ in self?.queueRowRemoved(id) }
         pending.onCommitted = { [weak self] ids in self?.deletionCommitted(ids) }
-        // Leaving the viewer ends the pass; nothing about it is stored (docs/PRODUCT.md §3).
-        viewer.onClosed = { [weak self] in self?.reviewAgain = nil }
         // A removed, revoked or out-of-scope photo takes its Undo with it (S05-A05).
         viewer.onLibraryChanged = { [weak self] invalidated in
             self?.dropUndoIfPhotoLeft()
+            if let invalidated {
+                for id in invalidated {
+                    self?.sizeEstimates[id] = nil
+                    self?.captureDates[id] = nil
+                }
+            } else {
+                self?.sizeEstimates = [:]
+                self?.captureDates = [:]
+            }
             // A changed photo's flag is read again from Photos; an unknown change rereads all.
             if let invalidated {
                 for id in invalidated { self?.favoriteOverrides[id] = nil }
@@ -172,20 +186,17 @@ final class ActionStore: ObservableObject {
 
     private var gallery: GalleryStore { viewer.gallery }
 
-    /// Reads review progress, the queue and the advance setting again, after the store reopens.
-    /// Reset App Data (S07-A31): the store holds no review, queue row or preference any more. Undo, messages
-    /// and a Review again pass are dropped; the Photos Favorite flags the app learned stay, as Photos keeps them.
+    /// Reset App Data (S07-A31): the store holds no queue row or preference any more. Undo and messages are
+    /// dropped; the Photos Favorite flags the app learned stay, as Photos keeps them.
     func resetAfterAppDataReset() {
-        undoRecord = nil
+        undoHistory = []
         failure = nil
-        notice = nil
-        reviewAgain = nil
         pending.resetAfterAppDataReset()
         reloadFromStore()
     }
 
+    /// Reads the queue and the advance setting again, after the store reopens.
     func reloadFromStore() {
-        reviewed = store.reviewedIDs()
         advanceDirection = pending.advanceDirection()
         pending.reload()
         revalidateUndo()
@@ -203,10 +214,10 @@ final class ActionStore: ObservableObject {
     }
 
     var canUndo: Bool {
-        !inputBlocked && phase == .idle && pending.isIdle && viewer.scrub == nil && undoRecord != nil
+        !inputBlocked && phase == .idle && pending.isIdle && viewer.scrub == nil && !undoHistory.isEmpty
+            && !card.isLeaving
     }
 
-    func isReviewed(_ id: AssetID) -> Bool { reviewed.contains(id) }
     func isQueued(_ id: AssetID) -> Bool { pending.contains(id) }
 
     /// Whether `id` is a Photos Favorite: this process's latest known change, else the library list.
@@ -214,6 +225,67 @@ final class ActionStore: ObservableObject {
         if let known = favoriteOverrides[id] { return known }
         guard let index = gallery.assets.index(of: id) else { return false }
         return gallery.assets.isFavorite(at: index)
+    }
+
+    /// The size for the viewer's metadata row (S07-A41): the gallery's estimate, else one read for the viewer;
+    /// `nil` while it is read.
+    func size(of id: AssetID) -> ByteEstimate? {
+        gallery.size(of: id) ?? sizeEstimates[id]
+    }
+
+    /// The capture date for the deletion list (S07-A68): the gallery's when the photo is shown there, else one read
+    /// from Photos metadata; `nil` while it is read or unknown.
+    func captureDate(of id: AssetID) -> Date? {
+        if let index = gallery.assets.index(of: id), let date = gallery.assets.date(at: index) { return date }
+        return captureDates[id] ?? nil
+    }
+
+    /// The gallery icon of a "Selected for Deletion" row (S07-A68): closes the screen as Close does (queue and
+    /// checkboxes kept) and opens the viewer on that photo by asset ID, in All Photos when a filter hides it.
+    func showInGallery(_ id: AssetID) {
+        pending.isPresented = false
+        failure = nil
+        gallery.focus(on: id) { [weak self] id in
+            guard let self else { return }
+            self.viewer.cancelScrub()
+            self.card = .rest(animated: false)
+            if self.viewer.route == .viewer {
+                self.viewer.show(id)
+            } else {
+                self.viewer.open(id)
+                self.setZoomed(false)
+            }
+        }
+    }
+
+    /// Reads a queued photo's size and capture date once, from Photos metadata (S07-A68).
+    @discardableResult
+    func loadMetadata(for id: AssetID) -> Task<Void, Never>? {
+        let size = loadSize(for: id)
+        guard captureDates[id] == nil, gallery.assets.index(of: id) == nil, !dateRequests.contains(id) else {
+            return size
+        }
+        dateRequests.insert(id)
+        return Task {
+            let read = await self.deletion.creationDates([id])
+            self.dateRequests.remove(id)
+            if self.captureDates.count >= 512 { self.captureDates = [:] }
+            self.captureDates[id] = .some(read[id])
+            await size?.value
+        }
+    }
+
+    /// Reads the shown photo's estimate once, from Photos metadata (never image data, never the network).
+    @discardableResult
+    func loadSize(for id: AssetID) -> Task<Void, Never>? {
+        guard gallery.size(of: id) == nil, sizeEstimates[id] == nil, !sizeRequests.contains(id) else { return nil }
+        sizeRequests.insert(id)
+        return Task {
+            let read = await self.deletion.byteEstimates([id])
+            self.sizeRequests.remove(id)
+            if self.sizeEstimates.count >= 512 { self.sizeEstimates = [:] }
+            self.sizeEstimates[id] = read[id].map { ByteEstimate.known($0) } ?? .unknown
+        }
     }
 
     /// Whether movement is allowed: no with Reduce Motion (and in unit tests).
@@ -278,14 +350,38 @@ final class ActionStore: ObservableObject {
     }
 
     /// A single tap on the photo: the neighbor in the displayed order, nothing else (S07-A04). Ignored at
-    /// either end, while zoomed, scrubbing, or while any action or animation runs.
-    func navigate(_ tap: NavigationTap) {
+    /// either end, while zoomed, scrubbing, or while any action or animation runs. The card leaves in the
+    /// swipe style, revealing the neighbor: a next tap leaves left, a previous tap right (S07-A43).
+    @discardableResult
+    func navigate(_ tap: NavigationTap) -> Task<Void, Never>? {
         guard canAct, card == .rest(animated: false) || card == .rest(animated: true),
             let id = viewer.selectedID, let target = tap.target(from: id, in: gallery.assets)
-        else { return }
-        viewer.show(target)
-        card = animates ? .arriving(tap) : .rest(animated: false)
-        onAccepted?(.navigated)
+        else { return nil }
+        return step(from: id, to: target, exit: tap == .next ? .left : .right, accepted: .navigated)
+    }
+
+    /// Moves exactly once from `id` to `target`, resolved by the caller before anything changed. The card leaves
+    /// with `exit` while `target` shows underneath; with Reduce Motion the photo changes at once.
+    private func step(
+        from id: AssetID, to target: AssetID, exit: CardMotion.Exit, accepted: AcceptedInput?
+    ) -> Task<Void, Never>? {
+        let duration = exitDuration()
+        guard duration > 0 else {
+            viewer.show(target)
+            card = .rest(animated: false)
+            if let accepted { onAccepted?(accepted) }
+            return nil
+        }
+        revealOverride = target
+        card = .leaving(exit)
+        return Task {
+            try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
+            guard self.card == .leaving(exit), self.revealOverride == target else { return }
+            self.revealOverride = nil
+            if self.viewer.route == .viewer, self.viewer.selectedID == id { self.viewer.show(target) }
+            self.card = .rest(animated: false)
+            if let accepted { self.onAccepted?(accepted) }
+        }
     }
 
     /// Called by the viewer once an arriving photo is laid out at its start, to slide it in.
@@ -319,11 +415,15 @@ final class ActionStore: ObservableObject {
 
     /// The photo revealed under a dragged or leaving card: where that action would go (S07-A05).
     var revealedNextID: AssetID? {
-        guard let id = viewer.selectedID, let action = card.revealedAction else { return nil }
+        guard let id = viewer.selectedID else { return nil }
+        if card.isLeaving, let revealOverride { return revealOverride }
+        guard let action = card.revealedAction else { return nil }
         switch action {
-        case .queue: return pending.contains(id) ? nil : queueNeighbor(from: id)
+        // A queued photo stays queued and steps to the next photo (S07-A44).
+        case .queue: return pending.contains(id) ? NavigationTap.next.target(from: id, in: gallery.assets) : queueNeighbor(from: id)
+        // No review progress (S07-A63): Skip and Favorite go to the next photo in the displayed order.
         case .skip, .favorite:
-            return ReviewTraversal.next(after: id, in: gallery.assets, reviewed: reviewed.union([id]))
+            return NavigationTap.next.target(from: id, in: gallery.assets)
         }
     }
 
@@ -335,33 +435,34 @@ final class ActionStore: ObservableObject {
     func perform(_ action: ReviewAction) -> Task<Void, Never>? {
         guard canAct, let id = viewer.selectedID else { return nil }
         failure = nil
-        notice = nil
         switch action {
         case .skip:
-            // The card leaves right first; with Reduce Motion the skip is saved at once (S07-A05).
-            guard let leaving = startLeaving(id, .right) else {
-                skip(id)
+            // Nothing is saved (S07-A63): the card leaves right and the next photo in the displayed order shows;
+            // on the last photo the card settles back and the photo stays.
+            guard let next = NavigationTap.next.target(from: id, in: gallery.assets) else {
+                springBack()
                 return nil
             }
-            phase = .persisting
-            return Task {
-                await leaving.value
-                self.phase = .idle
-                self.skip(id)
-                if self.card.isLeaving { self.card = .rest(animated: true) }
-            }
+            feedback.actionSucceeded()
+            return step(from: id, to: next, exit: .right, accepted: .skipped)
         case .favorite:
+            // A queued photo moves to its immediate next neighbor, resolved now by asset ID (S07-A45).
+            let target = pending.contains(id) ? NavigationTap.next.target(from: id, in: gallery.assets) : nil
             phase = .reconciling
             favoriteAcknowledged = true
             return Task {
-                await self.favorite(id)
+                await self.favorite(id, queuedTarget: target)
                 self.favoriteAcknowledged = false
             }
         case .queue:
-            // Idempotent (S07-A19): an already queued photo stays queued, shown, and the Undo stays.
+            // An already queued photo stays queued with no new Undo, and the viewer steps once to the next
+            // photo in the viewer order, even a queued one; at the end it stays (S07-A44, amending S07-A19).
             guard !pending.contains(id) else {
-                springBack()
-                return nil
+                guard let next = NavigationTap.next.target(from: id, in: gallery.assets) else {
+                    springBack()
+                    return nil
+                }
+                return step(from: id, to: next, exit: .left, accepted: nil)
             }
             // The neighbor is resolved now, by asset ID, from the order at the start (S07-A20).
             let target = queueNeighbor(from: id)
@@ -372,15 +473,25 @@ final class ActionStore: ObservableObject {
         }
     }
 
+    /// The heart button (S07-A47): a filled heart sets Favorite off and stays; an empty heart sets it on, as
+    /// a swipe up does.
+    @discardableResult
+    func toggleFavorite() -> Task<Void, Never>? {
+        guard canAct, let id = viewer.selectedID else { return nil }
+        guard isFavorite(id) else { return perform(.favorite) }
+        failure = nil
+        phase = .reconciling
+        return Task { await self.unfavorite(id) }
+    }
+
     /// The filled trash button (S07-A24): takes the shown, queued photo out of the queue exactly as the
     /// queue screen's minus does (earlier review state restored in the same save, nothing in Photos
-    /// changes), and stays on it. Not undoable; an Undo of that queueing is dropped. A left swipe never
-    /// comes here: on a queued photo it changes nothing (S07-A19).
+    /// changes), and stays on it. Not undoable; the photo's Undo entries are dropped (S07-A48). A left swipe
+    /// never comes here (S07-A44).
     @discardableResult
     func removeShownFromQueue() -> Bool {
         guard canAct, let id = viewer.selectedID, pending.contains(id) else { return false }
         failure = nil
-        notice = nil
         let restored: Bool?
         do {
             restored = try pending.remove(id)
@@ -388,8 +499,8 @@ final class ActionStore: ObservableObject {
             fail(.saveFailed, id, retry: nil)
             return false
         }
-        guard let restored else { return false }
-        queueRowRemoved(id, restoredReview: restored)
+        guard restored != nil else { return false }
+        queueRowRemoved(id)
         feedback.actionSucceeded()
         return true
     }
@@ -398,7 +509,6 @@ final class ActionStore: ObservableObject {
     func undo() -> Task<Void, Never>? {
         guard canUndo, let record = undoRecord else { return nil }
         failure = nil
-        notice = nil
         phase = .reconciling
         return Task { await self.runUndo(record) }
     }
@@ -408,6 +518,17 @@ final class ActionStore: ObservableObject {
     func retry() -> Task<Void, Never>? {
         guard let failure, let retry = failure.retry else { return nil }
         switch retry {
+        case let .finishUnqueue(target):
+            guard phase == .idle else { return nil }
+            self.failure = nil
+            finishUnqueue(failure.assetID, target: target)
+            return nil
+        case let .completeRequeue(previousReview):
+            guard phase == .idle else { return nil }
+            self.failure = nil
+            requeue(failure.assetID, previousReview: previousReview)
+            phase = .idle
+            return nil
         case .undo:
             guard undoRecord?.assetID == failure.assetID else {
                 self.failure = nil
@@ -417,7 +538,7 @@ final class ActionStore: ObservableObject {
         case let .completeUndo(operationID, review):
             completeUndo(operationID, review: review, id: failure.assetID)
             return nil
-        case .skip, .favorite, .queue:
+        case .favorite, .queue, .unfavorite:
             // From the grid, Try Again reopens the photo first, as Undo does.
             if viewer.route != .viewer, phase == .idle, gallery.assets.index(of: failure.assetID) != nil {
                 viewer.cancelScrub()
@@ -430,7 +551,8 @@ final class ActionStore: ObservableObject {
                 self.failure = nil
                 return nil
             }
-            let action: ReviewAction = retry == .skip ? .skip : retry == .favorite ? .favorite : .queue
+            if retry == .unfavorite { return isFavorite(failure.assetID) ? toggleFavorite() : nil }
+            let action: ReviewAction = retry == .favorite ? .favorite : .queue
             return perform(action)
         }
     }
@@ -438,94 +560,58 @@ final class ActionStore: ObservableObject {
     /// Clears the messages. It records nothing: an Undo whose local write failed stays unrecorded.
     func dismissMessages() {
         failure = nil
-        notice = nil
     }
 
-    /// After a return to the foreground, the Undo survives only if it still applies (D03).
+    /// After a return to the foreground, the history keeps what still applies (D03, S07-A48): entries of
+    /// photos that left are dropped, then the newest entries while they no longer apply.
     func revalidateUndo() {
-        if let record = undoRecord, !isValid(record) { undoRecord = nil }
+        dropUndoIfPhotoLeft()
+        while let record = undoRecord, !isValid(record) { undoHistory.removeLast() }
     }
 
     /// After a library snapshot: only the photo's presence is checked here. Edits, including the app's
     /// own favorite change, keep the Undo; it rereads Photos when used (S03-A03).
     private func dropUndoIfPhotoLeft() {
-        if let record = undoRecord, gallery.assets.index(of: record.assetID) == nil { undoRecord = nil }
+        let assets = gallery.assets
+        if undoHistory.contains(where: { assets.index(of: $0.assetID) == nil }) {
+            undoHistory.removeAll { assets.index(of: $0.assetID) == nil }
+        }
     }
 
     private func isValid(_ record: UndoRecord) -> Bool {
         guard gallery.assets.index(of: record.assetID) != nil else { return false }
-        if record.change == .queued {
+        switch record.change {
+        case .queued:
             guard let entry = pending.entry(record.assetID) else { return false }
             return entry.operationID == nil
+        case .favoriteUnqueued:
+            return !pending.contains(record.assetID)
+        case .favorite:
+            return true
         }
-        return true
     }
 
-    // MARK: Review again (S05-A04)
-
-    /// Freezes the reviewed, not queued photos of the current scope in the displayed order and opens
-    /// the first. Each is visited once; the pass ends at the last one or when the viewer closes.
-    func startReviewAgain() {
-        guard phase == .idle, pending.isIdle else { return }
-        failure = nil
-        notice = nil
-        let pass = ReviewAgainPass(assets: gallery.assets, reviewed: reviewed, queued: pending.queuedIDs)
-        guard let first = pass.order.first else {
-            notice = .nothingToReviewAgain
-            return
+    private func pushUndo(_ record: UndoRecord) {
+        undoHistory.append(record)
+        if undoHistory.count > Self.undoHistoryLimit {
+            undoHistory.removeFirst(undoHistory.count - Self.undoHistoryLimit)
         }
-        viewer.cancelScrub()
-        if viewer.route == .viewer {
-            viewer.show(first)
-        } else {
-            viewer.open(first)
-            setZoomed(false)
-        }
-        reviewAgain = pass
     }
 
-    /// Photos of the pass not visited yet.
-    var reviewAgainRemaining: Int {
-        reviewAgain?.remaining(in: gallery.assets, queued: pending.queuedIDs).count ?? 0
+    /// Removes `record` once it was undone or can no longer be: it is the newest entry while its Undo runs.
+    private func popUndo(_ record: UndoRecord) {
+        if let index = undoHistory.lastIndex(of: record) { undoHistory.remove(at: index) }
     }
 
-    /// Consumes `id` and moves to the next photo of the pass, or ends it on the grid.
-    /// Returns `false` when no pass is running.
-    private func advanceReviewAgain(from id: AssetID) -> Bool {
-        guard var pass = reviewAgain else { return false }
-        pass.consume(id)
-        reviewAgain = pass
-        guard viewer.route == .viewer, viewer.selectedID == id else { return true }
-        if let next = pass.next(after: id, in: gallery.assets, queued: pending.queuedIDs) {
-            viewer.show(next)
-        } else {
-            notice = .reviewAgainFinished
-            viewer.close()
-        }
-        return true
-    }
-
-    // MARK: Skip (S03-A01)
-
-    /// Marks reviewed and advances. The prior Undo stays as it is.
-    private func skip(_ id: AssetID) {
-        phase = .persisting
-        do {
-            try store.setReviewed(id, at: now())
-        } catch {
-            phase = .idle
-            failure = Failure(problem: .saveFailed, assetID: id, retry: .skip)
-            return
-        }
-        reviewed.insert(id)
-        phase = .idle
-        onAccepted?(.skipped)
-        succeed(advancingFrom: id)
+    private func dropUndo(for ids: Set<AssetID>) {
+        undoHistory.removeAll { ids.contains($0.assetID) }
     }
 
     // MARK: Favorite (S03-A02)
 
-    private func favorite(_ id: AssetID) async {
+    /// `queuedTarget`: for a photo queued at the start, its next neighbor resolved then (S07-A45).
+    private func favorite(_ id: AssetID, queuedTarget: AssetID? = nil) async {
+        let wasQueued = pending.contains(id)
         defer { phase = .idle }
         guard hasWriteAccess() else {
             fail(.accessNeeded, id, retry: .favorite)
@@ -536,26 +622,21 @@ final class ActionStore: ObservableObject {
             fail(.photoMissing, id, retry: nil)
         case .failed:
             fail(.favoriteRejected, id, retry: .favorite)
-        case .value(true):
-            // Already a favorite: a reviewed no-op with no new Undo.
+        case .value(true) where wasQueued:
+            // Already a Favorite in Photos: confirmed, so the queued photo leaves the queue (S07-A45).
             favoriteOverrides[id] = true
-            phase = .persisting
-            do {
-                try store.setReviewed(id, at: now())
-            } catch {
-                fail(.saveFailed, id, retry: .favorite)
-                return
-            }
-            reviewed.insert(id)
+            unqueueAfterFavorite(id, prior: true, target: queuedTarget)
+        case .value(true):
+            // Already a favorite: nothing is written and there is no new Undo; the viewer moves on.
+            favoriteOverrides[id] = true
             onAccepted?(.favorited)
             succeed(advancingFrom: id, arriving: true)
         case .value(false):
-            await changeFavorite(id)
+            await changeFavorite(id, queued: wasQueued, queuedTarget: queuedTarget)
         }
     }
 
-    private func changeFavorite(_ id: AssetID) async {
-        let wasReviewed = reviewed.contains(id)
+    private func changeFavorite(_ id: AssetID, queued: Bool = false, queuedTarget: AssetID? = nil) async {
         let intent = FavoriteIntent(
             operationID: makeOperationID(), kind: .favorite, assetID: id, priorFavorite: false, intendedFavorite: true)
         // Checked again right before the change: access may have changed while Photos was read.
@@ -574,19 +655,22 @@ final class ActionStore: ObservableObject {
         let result = await mutator.setFavorite(id, to: true)
         phase = .persisting
         switch result {
+        case .changed where queued:
+            favoriteOverrides[id] = true
+            // The journal closes without a review change; leaving the queue marks the review (S07-A45).
+            try? store.finishIntent(intent.operationID, outcome: .succeeded, review: nil, at: now())
+            unqueueAfterFavorite(id, prior: false, target: queuedTarget)
         case .changed:
             // Photos holds the change: it is undoable even if the review save below fails.
             favoriteOverrides[id] = true
-            undoRecord = UndoRecord(
-                assetID: id, priorReviewed: wasReviewed, change: .favorite(prior: false, intended: true))
+            pushUndo(UndoRecord(assetID: id, change: .favorite(prior: false, intended: true)))
             do {
-                try store.finishIntent(intent.operationID, outcome: .succeeded, review: .mark(id), at: now())
+                try store.finishIntent(intent.operationID, outcome: .succeeded, review: nil, at: now())
             } catch {
-                // Retrying reads the favorite as set and saves the review without a new Undo.
+                // Retrying reads the favorite as set and moves on without a new Undo.
                 fail(.saveFailed, id, retry: .favorite)
                 return
             }
-            reviewed.insert(id)
             onAccepted?(.favorited)
             succeed(advancingFrom: id, arriving: true)
         case .missing:
@@ -601,9 +685,92 @@ final class ActionStore: ObservableObject {
         }
     }
 
+    /// Photos confirmed the Favorite of a queued photo: one Undo entry for the whole change, then the photo
+    /// leaves the queue, then the viewer moves to `target` (S07-A45).
+    private func unqueueAfterFavorite(_ id: AssetID, prior: Bool, target: AssetID?) {
+        let queuedReview = pending.entry(id)?.previousReview ?? false
+        pushUndo(UndoRecord(assetID: id, change: .favoriteUnqueued(prior: prior, queuedReview: queuedReview)))
+        finishUnqueue(id, target: target)
+    }
+
+    /// The local half of S07-A45; repeated by Try Again. The viewer moves only after it is saved.
+    private func finishUnqueue(_ id: AssetID, target: AssetID?) {
+        phase = .persisting
+        defer { phase = .idle }
+        do {
+            if pending.contains(id) { _ = try pending.remove(id) }
+        } catch {
+            fail(.unqueueNotSaved, id, retry: .finishUnqueue(target: target))
+            return
+        }
+        feedback.actionSucceeded()
+        onAccepted?(.favorited)
+        guard viewer.route == .viewer, viewer.selectedID == id else { return }
+        // The immediate next neighbor; with none, the photo stays.
+        if let target, gallery.assets.index(of: target) != nil {
+            viewer.show(target)
+            card = animates ? .arriving(.next) : .rest(animated: false)
+        }
+    }
+
+    /// The filled heart (S07-A47): Favorite off in Photos, journaled first; the viewer stays on the photo.
+    private func unfavorite(_ id: AssetID) async {
+        defer { phase = .idle }
+        guard hasWriteAccess() else {
+            fail(.accessNeeded, id, retry: .unfavorite)
+            return
+        }
+        switch await mutator.readFavorite(id) {
+        case .missing:
+            fail(.photoMissing, id, retry: nil)
+            return
+        case .failed:
+            fail(.favoriteRejected, id, retry: .unfavorite)
+            return
+        case .value(false):
+            // Already off in Photos: show what Photos holds, nothing to undo.
+            favoriteOverrides[id] = false
+            return
+        case .value(true):
+            break
+        }
+        let intent = FavoriteIntent(
+            operationID: makeOperationID(), kind: .favorite, assetID: id, priorFavorite: true, intendedFavorite: false)
+        guard hasWriteAccess() else {
+            fail(.accessNeeded, id, retry: .unfavorite)
+            return
+        }
+        phase = .persisting
+        do {
+            try store.recordIntent(intent, at: now())
+        } catch {
+            fail(.saveFailed, id, retry: .unfavorite)
+            return
+        }
+        phase = .systemInFlight
+        let result = await mutator.setFavorite(id, to: false)
+        phase = .persisting
+        switch result {
+        case .changed:
+            favoriteOverrides[id] = false
+            pushUndo(UndoRecord(assetID: id, change: .favorite(prior: true, intended: false)))
+            try? store.finishIntent(intent.operationID, outcome: .succeeded, review: nil, at: now())
+            feedback.actionSucceeded()
+        case .missing:
+            try? store.finishIntent(intent.operationID, outcome: .failed, review: nil, at: now())
+            fail(.photoMissing, id, retry: nil)
+        case .rejected:
+            try? store.finishIntent(intent.operationID, outcome: .failed, review: nil, at: now())
+            fail(.favoriteRejected, id, retry: .unfavorite)
+        case .notEditable:
+            try? store.finishIntent(intent.operationID, outcome: .failed, review: nil, at: now())
+            fail(.favoriteRejected, id, retry: nil)
+        }
+    }
+
     // MARK: Queue for deletion (S04-A01)
 
-    /// Queues a deletable photo, marks it reviewed in the same save, installs the Undo and moves on.
+    /// Queues a deletable photo, installs the Undo and moves on.
     /// Nothing is deleted here: deletion happens only from the queue, through Photos.
     /// The card left in `perform`; the viewer advances once, after the write and the exit (S07-A05).
     private func queue(_ id: AssetID, leaving: Task<Void, Never>?, target: AssetID?) async {
@@ -631,16 +798,14 @@ final class ActionStore: ObservableObject {
             fail(.photoMissing, id, retry: nil)
             return
         }
-        let wasReviewed = reviewed.contains(id)
         phase = .persisting
         do {
-            try pending.add(id, previousReview: wasReviewed)
+            try pending.add(id, previousReview: false)
         } catch {
             fail(.saveFailed, id, retry: .queue)
             return
         }
-        reviewed.insert(id)
-        undoRecord = UndoRecord(assetID: id, priorReviewed: wasReviewed, change: .queued)
+        pushUndo(UndoRecord(assetID: id, change: .queued))
         await leaving?.value
         succeedQueue(advancingFrom: id, target: target)
     }
@@ -651,6 +816,8 @@ final class ActionStore: ObservableObject {
         guard viewer.route == .viewer, viewer.selectedID == id else { return nil }
         let duration = exitDuration()
         guard duration > 0 else { return nil }
+        // An action's own exit reveals its own destination, never an earlier step's.
+        revealOverride = nil
         card = .leaving(exit)
         guard duration > 0 else { return nil }
         return Task { try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000)) }
@@ -662,13 +829,11 @@ final class ActionStore: ObservableObject {
     private func succeedQueue(advancingFrom id: AssetID, target: AssetID?) {
         feedback.actionSucceeded()
         onAccepted?(.queued)
-        if advanceReviewAgain(from: id) { return }
         guard viewer.route == .viewer, viewer.selectedID == id else { return }
         let resolved = target.flatMap { gallery.assets.index(of: $0) != nil ? $0 : nil } ?? queueNeighbor(from: id)
         if let resolved {
             viewer.show(resolved)
         } else {
-            if !ReviewTraversal.hasUnreviewed(in: gallery.assets, reviewed: reviewed) { notice = .allReviewed }
             viewer.close()
         }
         // The next photo appears in place, without sliding back in.
@@ -676,27 +841,22 @@ final class ActionStore: ObservableObject {
     }
 
     /// The photo exactly one position away in the preferred direction, else the opposite one; never
-    /// wraps (S07-A20, amending S04-A01's nearest unreviewed photo). Review Again keeps its own order.
+    /// wraps (S07-A20, amending S04-A01's nearest unreviewed photo).
     private func queueNeighbor(from id: AssetID) -> AssetID? {
-        if let pass = reviewAgain {
-            return pass.next(after: id, in: gallery.assets, queued: pending.queuedIDs.union([id]))
-        }
         let assets = gallery.assets
         let preferred: NavigationTap = advanceDirection == .previous ? .previous : .next
         let opposite: NavigationTap = preferred == .next ? .previous : .next
         return preferred.target(from: id, in: assets) ?? opposite.target(from: id, in: assets)
     }
 
-    private func queueRowRemoved(_ id: AssetID, restoredReview: Bool) {
-        if !restoredReview { reviewed.remove(id) }
-        // The queue changed outside Undo: its token no longer describes the current state.
-        if undoRecord?.assetID == id { undoRecord = nil }
+    private func queueRowRemoved(_ id: AssetID) {
+        // The queue changed outside Undo: the photo's entries no longer describe the current state.
+        dropUndo(for: [id])
     }
 
     private func deletionCommitted(_ ids: Set<AssetID>) {
-        // A committed deletion cannot be undone (D03): the Undo is cleared whatever it held.
-        undoRecord = nil
-        reviewed.subtract(ids)
+        // A committed deletion cannot be undone (D03): the deleted photos' entries go (S07-A48).
+        dropUndo(for: ids)
     }
 
     // MARK: Undo (S03-A03, S04-A02)
@@ -708,14 +868,97 @@ final class ActionStore: ObservableObject {
             undoQueue(record)
         case let .favorite(prior, intended):
             await undoFavorite(record, prior: prior, intended: intended)
+        case let .favoriteUnqueued(prior, queuedReview):
+            await undoFavoriteUnqueued(record, prior: prior, queuedReview: queuedReview)
         }
+    }
+
+    /// One entry (S07-A45, S07-A48): the Favorite flag goes back first (when the action changed it), then the
+    /// photo returns to the queue with its earlier review state; then the viewer returns to it.
+    private func undoFavoriteUnqueued(_ record: UndoRecord, prior: Bool, queuedReview: Bool) async {
+        let id = record.assetID
+        guard isValid(record) else {
+            popUndo(record)
+            fail(.undoConflict, id, retry: nil)
+            return
+        }
+        if !prior {
+            guard hasWriteAccess() else {
+                fail(.accessNeeded, id, retry: .undo)
+                return
+            }
+            switch await mutator.readFavorite(id) {
+            case .missing, .value(false):
+                popUndo(record)
+                fail(.undoConflict, id, retry: nil)
+                return
+            case .failed:
+                fail(.undoFailed, id, retry: .undo)
+                return
+            case .value(true):
+                break
+            }
+            let intent = FavoriteIntent(
+                operationID: makeOperationID(), kind: .undoFavorite, assetID: id, priorFavorite: true,
+                intendedFavorite: false)
+            guard hasWriteAccess() else {
+                fail(.accessNeeded, id, retry: .undo)
+                return
+            }
+            phase = .persisting
+            do {
+                try store.recordIntent(intent, at: now())
+            } catch {
+                fail(.saveFailed, id, retry: .undo)
+                return
+            }
+            phase = .systemInFlight
+            let result = await mutator.setFavorite(id, to: false)
+            phase = .persisting
+            switch result {
+            case .changed:
+                favoriteOverrides[id] = false
+                try? store.finishIntent(intent.operationID, outcome: .succeeded, review: nil, at: now())
+            case .missing:
+                popUndo(record)
+                try? store.finishIntent(intent.operationID, outcome: .failed, review: nil, at: now())
+                fail(.undoConflict, id, retry: nil)
+                return
+            case .rejected:
+                try? store.finishIntent(intent.operationID, outcome: .failed, review: nil, at: now())
+                fail(.undoFailed, id, retry: .undo)
+                return
+            case .notEditable:
+                popUndo(record)
+                try? store.finishIntent(intent.operationID, outcome: .failed, review: nil, at: now())
+                fail(.undoFailed, id, retry: nil)
+                return
+            }
+        }
+        // Photos is restored (or was never changed): repeating the Undo is not safe, so the entry goes now.
+        popUndo(record)
+        requeue(id, previousReview: queuedReview)
+    }
+
+    /// Puts the photo back in the queue (its row's unused review field restored as saved).
+    private func requeue(_ id: AssetID, previousReview: Bool) {
+        phase = .persisting
+        do {
+            try pending.add(id, previousReview: previousReview)
+        } catch {
+            fail(.saveFailed, id, retry: .completeRequeue(previousReview: previousReview))
+            returnTo(id)
+            return
+        }
+        returnTo(id)
+        feedback.actionSucceeded()
     }
 
     /// Removes the row and restores the earlier review state in one save, then returns to the photo.
     private func undoQueue(_ record: UndoRecord) {
         let id = record.assetID
         guard isValid(record) else {
-            undoRecord = nil
+            popUndo(record)
             fail(.undoConflict, id, retry: nil)
             return
         }
@@ -727,12 +970,11 @@ final class ActionStore: ObservableObject {
             fail(.saveFailed, id, retry: .undo)
             return
         }
-        undoRecord = nil
-        guard let restored else {
+        popUndo(record)
+        guard restored != nil else {
             fail(.undoConflict, id, retry: nil)
             return
         }
-        if !restored { reviewed.remove(id) }
         returnTo(id)
         feedback.actionSucceeded()
     }
@@ -745,14 +987,14 @@ final class ActionStore: ObservableObject {
         }
         switch await mutator.readFavorite(id) {
         case .missing:
-            undoRecord = nil
+            popUndo(record)
             fail(.undoConflict, id, retry: nil)
             return
         case .failed:
             fail(.undoFailed, id, retry: .undo)
             return
         case let .value(current) where current != intended:
-            undoRecord = nil
+            popUndo(record)
             fail(.undoConflict, id, retry: nil)
             return
         case .value:
@@ -779,8 +1021,8 @@ final class ActionStore: ObservableObject {
         case .changed:
             // Photos is restored, so repeating the Undo is not safe.
             favoriteOverrides[id] = prior
-            undoRecord = nil
-            let review: ReviewChange? = record.priorReviewed ? nil : .clear(id)
+            popUndo(record)
+            let review: ReviewChange? = nil
             do {
                 try store.finishIntent(intent.operationID, outcome: .succeeded, review: review, at: now())
             } catch {
@@ -792,11 +1034,10 @@ final class ActionStore: ObservableObject {
                     retry: .completeUndo(intent.operationID, review))
                 return
             }
-            if !record.priorReviewed { reviewed.remove(id) }
             returnTo(id)
             feedback.actionSucceeded()
         case .missing:
-            undoRecord = nil
+            popUndo(record)
             try? store.finishIntent(intent.operationID, outcome: .failed, review: nil, at: now())
             fail(.undoConflict, id, retry: nil)
         case .rejected:
@@ -804,7 +1045,7 @@ final class ActionStore: ObservableObject {
             fail(.undoFailed, id, retry: .undo)
         case .notEditable:
             // Trying again cannot succeed, so the Undo is dropped.
-            undoRecord = nil
+            popUndo(record)
             try? store.finishIntent(intent.operationID, outcome: .failed, review: nil, at: now())
             fail(.undoFailed, id, retry: nil)
         }
@@ -824,7 +1065,6 @@ final class ActionStore: ObservableObject {
                 .undoNotSaved(reviewStillMarked: review != nil), id, retry: .completeUndo(operationID, review))
             return
         }
-        if case .clear? = review { reviewed.remove(id) }
         phase = .idle
         feedback.actionSucceeded()
     }
@@ -845,20 +1085,17 @@ final class ActionStore: ObservableObject {
         failure = Failure(problem: problem, assetID: id, retry: retry)
     }
 
-    /// One haptic per accepted success, then the next unreviewed photo or the grid (S03-A05). A Favorite's
-    /// next photo slides in from the right (S07-A05); a skipped card already left, so its next one
-    /// appears in place.
+    /// One haptic per accepted success, then the next photo in the displayed order; on the last photo the
+    /// viewer stays (S07-A63). A Favorite's next photo slides in from the right (S07-A05).
     private func succeed(advancingFrom id: AssetID, arriving: Bool = false) {
         feedback.actionSucceeded()
-        if advanceReviewAgain(from: id) { return }
         // The user may have left or moved while Photos worked: then the viewer stays where it is.
         guard viewer.route == .viewer, viewer.selectedID == id else { return }
-        if let next = ReviewTraversal.next(after: id, in: gallery.assets, reviewed: reviewed) {
+        if let next = NavigationTap.next.target(from: id, in: gallery.assets) {
             viewer.show(next)
             card = arriving && animates ? .arriving(.next) : .rest(animated: false)
         } else {
-            notice = ReviewTraversal.hasUnreviewed(in: gallery.assets, reviewed: reviewed) ? .endReached : .allReviewed
-            viewer.close()
+            card = .rest(animated: false)
         }
     }
 

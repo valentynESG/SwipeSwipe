@@ -81,7 +81,7 @@ final class PracticeLibrary: PhotoAuthorizing, AssetSource, RenditionLoader, Sys
         deliver: @escaping @Sendable (RequestToken, RenditionOutcome) -> Void
     ) {
         let side = CGFloat(max(1, min(size.width, size.height, 240)))
-        let image = PracticeArt.scene(Self.number(of: id), size: CGSize(width: side, height: side))
+        let image = PracticeArt.cachedScene(Self.number(of: id), size: CGSize(width: side, height: side))
         DispatchQueue.main.async { deliver(token, .image(DecodedImage(image: image), degraded: false)) }
     }
 
@@ -90,7 +90,7 @@ final class PracticeLibrary: PhotoAuthorizing, AssetSource, RenditionLoader, Sys
         deliver: @escaping @Sendable (RequestToken, RenditionOutcome) -> Void
     ) {
         let number = Self.number(of: id)
-        let image = PracticeArt.scene(number, size: PracticeArt.photoSize(number))
+        let image = PracticeArt.cachedScene(number, size: PracticeArt.photoSize(number))
         DispatchQueue.main.async { deliver(token, .image(DecodedImage(image: image), degraded: false)) }
     }
 
@@ -114,7 +114,10 @@ final class PracticeLibrary: PhotoAuthorizing, AssetSource, RenditionLoader, Sys
         Dictionary(uniqueKeysWithValues: ids.map { ($0, DeletionCheck.deletable(isLive: false)) })
     }
 
-    func byteEstimates(_ ids: [AssetID]) async -> [AssetID: Int64] { [:] }
+    /// Demo sizes for the viewer's metadata row (S07-A41); nothing is read from Photos.
+    func byteEstimates(_ ids: [AssetID]) async -> [AssetID: Int64] {
+        Dictionary(uniqueKeysWithValues: ids.map { ($0, Int64(1_800_000 + Self.number(of: $0) * 350_000)) })
+    }
     func delete(_ ids: [AssetID]) async -> DeletionResult { .cancelled }
 
     // MARK: Review progress and queue: in memory only.
@@ -166,10 +169,23 @@ final class PracticeLibrary: PhotoAuthorizing, AssetSource, RenditionLoader, Sys
     func actionSucceeded() {}
 }
 
-/// The demo photos: simple synthetic landscapes, some portrait and some landscape. No real photos.
+/// The demo photos: simple synthetic landscapes, some portrait and some landscape, drawn by the app and kept in
+/// memory once drawn (S07-A52). No real photos.
 enum PracticeArt {
     static func photoSize(_ number: Int) -> CGSize {
-        number % 3 == 1 ? CGSize(width: 1500, height: 1000) : CGSize(width: 1000, height: 1400)
+        number % 3 == 1 ? CGSize(width: 1200, height: 800) : CGSize(width: 800, height: 1120)
+    }
+
+    /// Drawn once per photo and size for the process: reopening the practice or the guide draws nothing again.
+    @MainActor private static var cache: [String: UIImage] = [:]
+
+    @MainActor static func cachedScene(_ number: Int, size: CGSize) -> UIImage {
+        let key = "\(number)-\(Int(size.width))x\(Int(size.height))"
+        if let image = cache[key] { return image }
+        let image = scene(number, size: size)
+        if cache.count >= 32 { cache.removeAll() }
+        cache[key] = image
+        return image
     }
 
     private static let skies: [(UIColor, UIColor)] = [
@@ -254,9 +270,20 @@ final class PracticeSession: ObservableObject {
         }
     }
 
+    /// What the session is for: the steps, or only the gesture guide over a demo photo (S07-A53).
+    enum Mode: Equatable {
+        case practice
+        case guide
+    }
+
     @Published private(set) var step: Step = .tap
     /// Set once the session ended, by Done or by the final swipe down.
     @Published private(set) var isFinished = false
+    /// The demo viewer is open. Published here because the practice screen observes the session, not the viewer:
+    /// without it the screen showed the viewer only when something else redrew it, so the practice opened late
+    /// or seemed frozen (S07-A52).
+    @Published private(set) var isViewerOpen = false
+    let mode: Mode
 
     let library: PracticeLibrary
     let gallery: GalleryStore
@@ -276,8 +303,10 @@ final class PracticeSession: ObservableObject {
 
     init(
         advanceDirection: AdvanceDirection = .next,
+        mode: Mode = .practice,
         exitDuration: @escaping @MainActor () -> TimeInterval = ActionStore.systemExitDuration
     ) {
+        self.mode = mode
         let library = PracticeLibrary(advanceDirection: advanceDirection)
         self.library = library
         gallery = GalleryStore(
@@ -288,8 +317,21 @@ final class PracticeSession: ObservableObject {
             viewer: viewer, pending: pending, authorizer: library, mutator: library, deletion: library,
             store: library, feedback: library, exitDuration: exitDuration)
         storage = StorageStore(health: library)
-        guide = GuideStore.inactive()
+        if mode == .guide {
+            // A fresh, unsaved guide: it shows on this demo photo and blocks input until "Got it".
+            let guide = GuideStore(storage: nil)
+            guide.onBlockingChanged = { [weak actions, weak viewer] blocked in
+                actions?.inputBlocked = blocked
+                viewer?.inputBlocked = blocked
+            }
+            self.guide = guide
+        } else {
+            guide = GuideStore.inactive()
+        }
         actions.onAccepted = { [weak self] input in self?.accepted(input) }
+        viewer.$route
+            .sink { [weak self] route in self?.isViewerOpen = route == .viewer }
+            .store(in: &cancellables)
         viewer.$route
             .dropFirst()
             .sink { [weak self] route in
@@ -346,7 +388,7 @@ final class PracticeSession: ObservableObject {
         guard let next = Step(rawValue: step.rawValue + 1) else { return }
         step = next
         UIAccessibility.post(
-            notification: .announcement, argument: NSLocalizedString(next.instructionKey, comment: "Practice step"))
+            notification: .announcement, argument: L10n.string(next.instructionKey))
     }
 
     /// Step 6's swipe down ends the practice; an earlier close reopens the demo viewer where it was.
@@ -355,7 +397,7 @@ final class PracticeSession: ObservableObject {
             if let shown = viewer.selectedID { lastShownID = shown }
             return
         }
-        if step == .close {
+        if step == .close || mode == .guide {
             finish()
         } else if let id = lastShownID
             ?? (gallery.assets.count > Self.startIndex ? gallery.assets.id(at: Self.startIndex) : nil)
@@ -373,9 +415,10 @@ struct PracticeView: View {
     let close: () -> Void
 
     init(
-        advanceDirection: AdvanceDirection, palette: Palette, showsSwipeHintText: Bool, close: @escaping () -> Void
+        advanceDirection: AdvanceDirection, palette: Palette, showsSwipeHintText: Bool,
+        mode: PracticeSession.Mode = .practice, close: @escaping () -> Void
     ) {
-        _session = StateObject(wrappedValue: PracticeSession(advanceDirection: advanceDirection))
+        _session = StateObject(wrappedValue: PracticeSession(advanceDirection: advanceDirection, mode: mode))
         self.palette = palette
         self.showsSwipeHintText = showsSwipeHintText
         self.close = close
@@ -384,12 +427,12 @@ struct PracticeView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            if session.viewer.route == .viewer {
+            if session.isViewerOpen {
                 ViewerView(
                     viewer: session.viewer, gallery: session.gallery, actions: session.actions,
                     pending: session.pending, storage: session.storage, guide: session.guide,
                     done: { session.finish() },
-                    photoOverlay: AnyView(PracticeInstruction(session: session)))
+                    photoOverlay: session.mode == .practice ? AnyView(PracticeInstruction(session: session)) : nil)
             }
         }
         // The user's colors on the fixed dark background; the hint text as chosen (S07-A25, S07-A27).
@@ -405,6 +448,8 @@ struct PracticeView: View {
 
 /// One short instruction over the demo photo, with an arrow moving in the expected direction.
 struct PracticeInstruction: View {
+    /// Redraws with the chosen language (S07-A60).
+    @Environment(\.locale) private var locale
     @ObservedObject var session: PracticeSession
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -413,8 +458,7 @@ struct PracticeInstruction: View {
     var body: some View {
         let step = session.step
         VStack(spacing: 10) {
-            Text(String(format: NSLocalizedString("practice.progress", comment: "Step N of M"),
-                step.rawValue + 1, PracticeSession.Step.allCases.count))
+            Text(L10n.format("practice.progress", step.rawValue + 1, PracticeSession.Step.allCases.count))
                 .font(.caption.weight(.semibold))
                 .foregroundColor(Theme.secondary)
             HStack(spacing: 10) {
@@ -475,11 +519,26 @@ struct PracticeInstruction: View {
 
 /// Help (S07-A16): practice the gestures, or show the first-use guide again.
 struct HelpView: View {
+    @ObservedObject var appearance: AppearanceStore
     let practice: () -> Void
     let showGuide: () -> Void
 
     var body: some View {
         List {
+            // Moved from Settings (S07-A61): the same saved value, On unless turned off. Off shows swipe
+            // feedback as icons only; the guide and practice keep their text instructions.
+            Section {
+                Toggle(isOn: hintBinding) {
+                    Text("help.swipeHints.toggle").foregroundColor(Theme.title)
+                }
+                .tint(Theme.accent)
+                .accessibilityIdentifier("settings.swipeHintText")
+            } header: {
+                Text("help.swipeHints")
+            } footer: {
+                Text("settings.swipeHintText.footer").foregroundColor(Theme.secondary)
+            }
+            .listRowBackground(Theme.placeholder)
             Section {
                 Button(action: practice) {
                     Label("help.practice", systemImage: "hand.draw")
@@ -501,5 +560,9 @@ struct HelpView: View {
         .navigationTitle(Text("menu.help"))
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("help.screen")
+    }
+
+    private var hintBinding: Binding<Bool> {
+        Binding(get: { appearance.showsSwipeHintText }, set: { appearance.setShowsSwipeHintText($0) })
     }
 }

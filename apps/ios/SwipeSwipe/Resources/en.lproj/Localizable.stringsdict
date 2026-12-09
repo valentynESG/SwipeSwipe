@@ -18,7 +18,7 @@
 			<string>Reading the sizes of %d more photos…</string>
 		</dict>
 	</dict>
-	<key>progress.button</key>
+	<key>progress.count</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -29,9 +29,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Progress: %d photo left to review</string>
+			<string>%d photo in this view</string>
 			<key>other</key>
-			<string>Progress: %d photos left to review</string>
+			<string>%d photos in this view</string>
 		</dict>
 	</dict>
 	<key>progress.unknownSizes</key>

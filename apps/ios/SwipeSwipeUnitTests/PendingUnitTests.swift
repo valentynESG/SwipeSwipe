@@ -10,7 +10,7 @@ final class PendingUnitTests: XCTestCase {
 
     // MARK: S04-A01 Queue
 
-    func testUnitS04A01_leftSwipeQueuesMarksReviewedInstallsUndoAndGoesToNextByDefault() async {
+    func testUnitS04A01_leftSwipeQueuesInstallsUndoAndGoesToNextByDefault() async {
         var fixture = ActionFixture(count: 6)
         fixture.start()
         fixture.open(3)
@@ -18,10 +18,8 @@ final class PendingUnitTests: XCTestCase {
         XCTAssertEqual(fixture.queue.entries.map(\.assetID), [id(3)], "saved before moving on")
         XCTAssertEqual(fixture.pending.count, 1, "the badge count")
         XCTAssertTrue(fixture.actions.isQueued(id(3)))
-        XCTAssertTrue(fixture.actions.isReviewed(id(3)))
-        XCTAssertEqual(
-            fixture.actions.undoRecord, .init(assetID: id(3), priorReviewed: false, change: .queued),
-            "a reversible token with the prior review state")
+        XCTAssertTrue(fixture.reviews.reviewed.isEmpty, "no review mark (S07-A63)")
+        XCTAssertEqual(fixture.actions.undoRecord, .init(assetID: id(3), change: .queued), "a reversible entry")
         XCTAssertEqual(fixture.viewer.selectedID, id(4), "next by default (S07-A02)")
         XCTAssertEqual(fixture.log.events.prefix(2), ["authorization", "inspect synthetic-3"])
         XCTAssertTrue(fixture.deletion.deleted.isEmpty, "queueing never deletes")
@@ -55,7 +53,7 @@ final class PendingUnitTests: XCTestCase {
         single.open(0)
         await single.actions.perform(.queue)?.value
         XCTAssertEqual(single.viewer.route, .grid, "no candidate returns to the grid")
-        XCTAssertEqual(single.actions.notice, .allReviewed)
+        XCTAssertNil(single.actions.failure, "no review notice (S07-A63)")
     }
 
     func testUnitS04A01_readOnlyMissingOrUnsavedPhotosAreNotQueued() async {
@@ -75,7 +73,6 @@ final class PendingUnitTests: XCTestCase {
         await fixture.actions.perform(.queue)?.value
         XCTAssertEqual(fixture.actions.failure, .init(problem: .saveFailed, assetID: id(1), retry: .queue))
         XCTAssertEqual(fixture.viewer.selectedID, id(1), "no move without a confirmed save")
-        XCTAssertFalse(fixture.actions.isReviewed(id(1)))
         XCTAssertEqual(fixture.pending.count, 0)
         XCTAssertNil(fixture.actions.undoRecord)
         XCTAssertEqual(fixture.feedback.successes, 0)
@@ -88,41 +85,38 @@ final class PendingUnitTests: XCTestCase {
 
     // MARK: S04-A02 Undo, removal, restart and background
 
-    func testUnitS04A02_undoRestoresReviewStateAtomicallyAndReturnsToThePhoto() async {
-        var fixture = ActionFixture(count: 5, reviewed: [2])
+    func testUnitS04A02_undoRemovesTheRowInOneSaveAndReturnsToThePhoto() async {
+        var fixture = ActionFixture(count: 5)
         fixture.start()
         fixture.open(2)
         await fixture.actions.perform(.queue)?.value
-        XCTAssertEqual(fixture.actions.undoRecord?.priorReviewed, true)
         fixture.actions.perform(.skip)
         XCTAssertEqual(fixture.actions.undoRecord?.assetID, id(2), "a skip does not replace the Undo")
 
         fixture.log.events = []
         await fixture.actions.undo()?.value
-        XCTAssertEqual(fixture.log.events, ["remove synthetic-2 restore true"], "one save restores row and review")
+        XCTAssertEqual(fixture.log.events, ["remove synthetic-2 restore false"], "one save removes the row")
         XCTAssertEqual(fixture.pending.count, 0)
-        XCTAssertTrue(fixture.actions.isReviewed(id(2)), "the earlier review is kept")
         XCTAssertEqual(fixture.viewer.selectedID, id(2), "returns to the affected photo")
         XCTAssertNil(fixture.actions.undoRecord)
 
         fixture.viewer.show(id(4))
         await fixture.actions.perform(.queue)?.value
-        XCTAssertTrue(fixture.actions.isReviewed(id(4)))
         fixture.viewer.close()
         await fixture.actions.undo()?.value
-        XCTAssertFalse(fixture.actions.isReviewed(id(4)), "an unreviewed photo is unreviewed again")
+        XCTAssertFalse(fixture.pending.contains(id(4)))
         XCTAssertEqual(fixture.viewer.route, .viewer, "from the grid too")
         XCTAssertEqual(fixture.viewer.selectedID, id(4))
+        XCTAssertTrue(fixture.reviews.reviewed.isEmpty, "no review mark at any point (S07-A63)")
     }
 
-    func testUnitS04A02_removingARowRestoresReviewAndDropsItsUndo() async {
+    func testUnitS04A02_removingARowDropsItsUndo() async {
         var fixture = ActionFixture(count: 4)
         fixture.start()
         fixture.open(1)
         await fixture.actions.perform(.queue)?.value
         fixture.pending.removeRow(id(1))
         XCTAssertEqual(fixture.pending.count, 0)
-        XCTAssertFalse(fixture.actions.isReviewed(id(1)))
         XCTAssertNil(fixture.actions.undoRecord, "the token no longer describes the queue")
 
         await fixture.actions.perform(.queue)?.value
@@ -153,7 +147,6 @@ final class PendingUnitTests: XCTestCase {
             deletion: fixture.deletion, store: fixture.reviews, feedback: fixture.feedback)
         XCTAssertNil(actions.undoRecord, "restart clears Undo")
         XCTAssertEqual(relaunched.queued.map(\.assetID), fixture.queue.entries.map(\.assetID), "the queue is kept")
-        XCTAssertTrue(actions.isReviewed(fixture.queue.entries[0].assetID))
     }
 
     // MARK: S04-A03 Review and delete selected
@@ -281,8 +274,9 @@ final class PendingUnitTests: XCTestCase {
         await fixture.pending.present()?.value
         await fixture.pending.deleteSelected()?.value
         XCTAssertEqual(fixture.pending.deletedCount, 2)
-        XCTAssertNil(fixture.actions.undoRecord, "a committed deletion clears Undo")
-        XCTAssertFalse(fixture.actions.isReviewed(id(0)))
+        XCTAssertEqual(
+            fixture.actions.undoHistory.map(\.assetID), [id(4)],
+            "a committed deletion drops only the deleted photos' entries (S07-A48)")
         let operationID = try XCTUnwrap(fixture.queue.records.first?.id)
         XCTAssertEqual(
             try fixture.queue.finishDeletion(operationID, outcome: .deleted([id(0), id(1)]), at: Date()), 0,
@@ -481,6 +475,136 @@ final class PendingUnitTests: XCTestCase {
     }
 }
 
+/// Unit cases for S07 r16: Cancel and Close on "Selected for Deletion" (S07-A67), the row metadata and gallery
+/// shortcut (S07-A68), the sort loader (S07-A69) and the Analytics rows (S07-A64).
+@MainActor
+final class DeletionScreenUnitTests: XCTestCase {
+    private func id(_ index: Int) -> AssetID { GalleryFixture.id(index) }
+
+    private func queued(_ count: Int, queue: Range<Int>) throws -> ActionFixture {
+        var fixture = ActionFixture(count: count)
+        fixture.start()
+        for index in queue {
+            try fixture.queue.addPending(id(index), previousReview: false, at: Date(timeIntervalSince1970: Double(index)))
+        }
+        fixture.pending.reload()
+        return fixture
+    }
+
+    func testUnitS07A67_cancelUnchecksEveryRowOffscreenIncludedKeepsTheQueueAndNeverDeletes() async throws {
+        let fixture = try queued(130, queue: 0..<120)
+        await fixture.pending.present()?.value
+        XCTAssertEqual(fixture.pending.selection.count, 120, "every deletable row starts checked")
+
+        XCTAssertTrue(fixture.pending.cancelBatch())
+        XCTAssertTrue(fixture.pending.selection.isEmpty, "all 120 rows, not only the visible ones")
+        XCTAssertFalse(fixture.pending.isPresented, "Cancel closes the screen")
+        XCTAssertEqual(fixture.pending.count, 120, "the queue and its badge count stay")
+        XCTAssertEqual(fixture.queue.entries.count, 120)
+        XCTAssertEqual(fixture.deletion.requests, 0, "Photos deletion is never called")
+
+        await fixture.pending.present()?.value
+        XCTAssertTrue(fixture.pending.selection.isEmpty, "reopening shows every checkbox unchecked")
+        XCTAssertFalse(fixture.pending.canDelete, "Delete Selected is disabled at zero")
+        XCTAssertEqual(fixture.deletion.requests, 0)
+    }
+
+    func testUnitS07A67_cancelWhileRowsAreCheckedLeavesNothingCheckedAndCloseKeepsCheckboxes() async throws {
+        let fixture = try queued(10, queue: 0..<6)
+        let task = fixture.pending.present()
+        XCTAssertEqual(fixture.pending.phase, .checking)
+        XCTAssertTrue(fixture.pending.cancelBatch())
+        await task?.value
+        XCTAssertTrue(fixture.pending.selection.isEmpty, "a check that finishes later reselects nothing")
+
+        let other = try queued(10, queue: 0..<6)
+        await other.pending.present()?.value
+        XCTAssertTrue(other.pending.toggleSelection(id(2)))
+        other.pending.isPresented = false
+        await other.pending.present()?.value
+        XCTAssertEqual(other.pending.selection.count, 5, "Close keeps every checkbox")
+        XCTAssertFalse(other.pending.selection.contains(id(2)))
+    }
+
+    func testUnitS07A68_galleryShortcutOpensThePhotoAndSwitchesToAllPhotosWhenHidden() async throws {
+        var fixture = try queued(10, queue: 0..<10)
+        await fixture.pending.present()?.value
+        XCTAssertTrue(fixture.pending.toggleSelection(id(4)))
+        fixture.store.setScope(.latest(3))
+        fixture.viewerFixture.publish(invalidated: [])
+        XCTAssertNil(fixture.store.assets.index(of: id(8)), "hidden by the scope")
+
+        fixture.actions.showInGallery(id(8))
+        XCTAssertFalse(fixture.pending.isPresented, "the screen closes as Close does")
+        XCTAssertEqual(fixture.store.scope, .all, "All Photos")
+        fixture.viewerFixture.publish(invalidated: [])
+        XCTAssertEqual(fixture.viewer.route, .viewer)
+        XCTAssertEqual(fixture.viewer.selectedID, id(8), "that exact photo, by asset ID")
+        XCTAssertEqual(fixture.store.scrollTarget?.id, id(8))
+        XCTAssertEqual(fixture.pending.count, 10, "the queue is kept")
+        XCTAssertEqual(fixture.pending.selection.count, 9, "and its checkboxes")
+
+        fixture.viewer.close()
+        fixture.actions.showInGallery(id(1))
+        XCTAssertEqual(fixture.viewer.selectedID, id(1), "a shown photo opens at once")
+    }
+
+    func testUnitS07A68_rowSizeAndDateAreReadOnceByAssetID() async throws {
+        var fixture = try queued(10, queue: 0..<10)
+        fixture.store.setScope(.latest(3))
+        fixture.viewerFixture.publish(invalidated: [])
+        let captured = Date(timeIntervalSince1970: 1_700_000_000)
+        fixture.deletion.dates = [id(8): captured]
+        fixture.deletion.estimates = [id(8): 2_500_000]
+
+        await fixture.actions.loadMetadata(for: id(8))?.value
+        XCTAssertEqual(fixture.actions.captureDate(of: id(8)), captured, "read from metadata when hidden")
+        XCTAssertEqual(fixture.actions.size(of: id(8)), .known(2_500_000))
+        XCTAssertNil(fixture.actions.loadMetadata(for: id(8)), "read once")
+        XCTAssertEqual(fixture.deletion.dateReads, 1)
+        XCTAssertEqual(MetadataRow.text(fixture.actions.size(of: id(8))), ByteText.text(2_500_000))
+
+        await fixture.actions.loadMetadata(for: id(1))?.value
+        XCTAssertEqual(fixture.actions.captureDate(of: id(1)), ViewerFixture.dated(10)[1].date, "the gallery's date")
+        XCTAssertEqual(fixture.deletion.dateReads, 1, "no read for a shown photo")
+        XCTAssertEqual(MetadataRow.text(fixture.actions.size(of: id(1))), "Unknown size")
+        XCTAssertEqual(QueuePhotoPreview.symbol(selected: true), "trash.fill")
+        XCTAssertEqual(QueuePhotoPreview.symbol(selected: false), "trash")
+    }
+
+    func testUnitS07A69_slowSortShowsTheLoaderKeepsTheGridAndAppliesOnlyTheLatest() async throws {
+        var fixture = ViewerFixture(entries: ViewerFixture.dated(30))
+        fixture.start()
+        fixture.store.sortLoaderDelay = 0.01
+        let first = fixture.store.assets.id(at: 0)
+        fixture.store.setSort(.oldestFirst)
+        XCTAssertFalse(fixture.store.isSorting, "no loader for a quick sort")
+        try await Task.sleep(nanoseconds: 80_000_000)
+        XCTAssertTrue(fixture.store.isSorting, "a slow sort shows the loader")
+        XCTAssertEqual(fixture.store.assets.id(at: 0), first, "the current grid stays")
+
+        fixture.store.setSort(.largestFirst)
+        fixture.publish(invalidated: [], order: .oldestFirst)
+        XCTAssertEqual(fixture.store.assets.id(at: 0), first, "an older sort's result is not applied")
+        XCTAssertTrue(fixture.store.isSorting)
+        fixture.publish(invalidated: [], order: .largestFirst)
+        XCTAssertFalse(fixture.store.isSorting, "cleared on completion")
+        XCTAssertEqual(fixture.store.sort, .largestFirst)
+
+        fixture.store.setSort(.newestFirst)
+        fixture.store.setSort(.largestFirst)
+        try await Task.sleep(nanoseconds: 80_000_000)
+        XCTAssertFalse(fixture.store.isSorting, "back to the shown order cancels the wait")
+    }
+
+    func testUnitS07A64_analyticsRowsUseTheProfileRowStyle() {
+        XCTAssertEqual(AnalyticsView.rowInsets, ProfileView.rowInsets)
+        XCTAssertNotEqual(L10n.string("gallery.sorting"), "gallery.sorting")
+        XCTAssertNotEqual(L10n.string("queue.showInGallery"), "queue.showInGallery")
+        XCTAssertNotEqual(L10n.string("queue.cancel.hint"), "queue.cancel.hint")
+    }
+}
+
 // MARK: Doubles
 
 /// The in-memory queue, deletion journal and totals, with the store's rules and injectable failures.
@@ -625,6 +749,15 @@ final class FakeDeletion: DeletionPerformer {
 
     func byteEstimates(_ ids: [AssetID]) async -> [AssetID: Int64] {
         estimates.filter { ids.contains($0.key) }
+    }
+
+    /// Capture dates from metadata (S07-A68); counted so tests can prove one read per photo.
+    var dates: [AssetID: Date] = [:]
+    private(set) var dateReads = 0
+
+    func creationDates(_ ids: [AssetID]) async -> [AssetID: Date] {
+        dateReads += 1
+        return dates.filter { ids.contains($0.key) }
     }
 
     func delete(_ ids: [AssetID]) async -> DeletionResult {

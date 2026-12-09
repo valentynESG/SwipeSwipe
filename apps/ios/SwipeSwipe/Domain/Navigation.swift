@@ -7,6 +7,11 @@ enum DisplayOrder: String, CaseIterable, Sendable {
     case oldestFirst = "oldest"
     /// Known byte estimates descending, unknown sizes last (S05-A02). See `LibraryArrangement`.
     case largestFirst = "largest"
+    /// Known byte estimates ascending, unknown sizes last (S07-A40). See `LibraryArrangement`.
+    case smallestFirst = "smallest"
+
+    /// The size orders need byte estimates: the scan, the captions and the size status (S05-A02, S07-A40).
+    var usesSizes: Bool { self == .largestFirst || self == .smallestFirst }
 
     /// Fresh and migrated stores, and any value this version does not recognize, are newest first.
     static let fallback = DisplayOrder.newestFirst
@@ -113,7 +118,7 @@ enum ZoomPolicy {
 
 /// The only metadata the viewer shows (P14): a locale-formatted date, or nothing when unknown.
 enum ViewerDate {
-    static func text(for date: Date?, locale: Locale = .current, timeZone: TimeZone = .current) -> String? {
+    static func text(for date: Date?, locale: Locale = AppLanguage.currentLocale, timeZone: TimeZone = .current) -> String? {
         guard let date else { return nil }
         return FormatterCache.shared.dateText(date, locale: locale, timeZone: timeZone)
     }

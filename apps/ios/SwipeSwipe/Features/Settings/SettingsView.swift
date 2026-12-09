@@ -97,8 +97,12 @@ enum MenuDestination: String, Hashable, CaseIterable {
     case settings
     /// Practice gestures and Show gesture guide (S07-A16).
     case help
-    /// Deletion totals (S07-A08), pushed from Profile (S07-A37).
+    /// Deletion totals and Reset (S07-A08, S07-A51), pushed from Profile (S07-A37).
     case analytics
+    /// The five color choices (S07-A27), pushed from Settings (S07-A49).
+    case appearance
+    /// The app language (S07-A50), pushed from Profile.
+    case language
 
     /// The drawer's entries, in order (S07-A37).
     static let drawer: [MenuDestination] = [.profile, .settings, .help]
@@ -109,39 +113,64 @@ enum MenuDestination: String, Hashable, CaseIterable {
         case .analytics: return "menu.analytics"
         case .help: return "menu.help"
         case .profile: return "menu.profile"
+        case .appearance: return "settings.appearance"
+        case .language: return "profile.language"
         }
     }
 
     var symbol: String {
         switch self {
-        case .settings: return "paintpalette"
+        case .settings: return "gearshape"
         case .analytics: return "chart.pie"
         case .help: return "questionmark.circle"
         case .profile: return "person.crop.circle"
+        case .appearance: return "paintpalette"
+        case .language: return "globe"
         }
     }
 }
 
-/// Settings (S07-A01, S07-A25, S07-A27): a pushed page with the swipe hint text toggle and five color
-/// rows: six presets in one row each, the custom picker below. Show gesture guide moved to Help (S07-A16).
+/// Settings (S07-A62): which photo opens after marking one for deletion, which photos are shown, and the
+/// Appearance page. The swipe hint text toggle moved to Help (S07-A61).
 struct SettingsView: View {
-    @ObservedObject var appearance: AppearanceStore
+    @ObservedObject var actions: ActionStore
+    @ObservedObject var insights: InsightsStore
+    @ObservedObject var gallery: GalleryStore
 
     var body: some View {
         Form {
             Section {
-                Toggle(isOn: hintBinding) {
-                    Text("settings.swipeHintText").foregroundColor(Theme.title)
+                // The same saved preference as before; Next Photo without one (S07-A40, S07-A62).
+                ForEach(AdvanceDirection.allCases, id: \.self) { direction in
+                    CheckmarkRow(
+                        title: Text(LocalizedStringKey(direction.titleKey)),
+                        isSelected: direction == actions.advanceDirection
+                    ) {
+                        actions.setAdvanceDirection(direction)
+                    }
+                    .accessibilityIdentifier("afterQueue.\(direction.rawValue)")
                 }
-                .tint(Theme.accent)
-                .accessibilityIdentifier("settings.swipeHintText")
-            } footer: {
-                Text("settings.swipeHintText.footer").foregroundColor(Theme.secondary)
+            } header: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("settings.afterMarking")
+                    Text("settings.afterMarking.subtitle")
+                        .font(.footnote)
+                        .textCase(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
             }
             .listRowBackground(Theme.placeholder)
-            ForEach(ColorRole.allCases, id: \.self) { role in
-                ColorRow(appearance: appearance, role: role)
+            ScopeSection(insights: insights, gallery: gallery)
+            Section {
+                NavigationLink(value: MenuDestination.appearance) {
+                    Label(MenuDestination.appearance.titleKey, systemImage: MenuDestination.appearance.symbol)
+                        .foregroundColor(Theme.title)
+                }
+                .accessibilityIdentifier("settings.appearance")
             }
+            .listRowBackground(Theme.placeholder)
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background.ignoresSafeArea())
@@ -149,9 +178,23 @@ struct SettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("settings.screen")
     }
+}
 
-    private var hintBinding: Binding<Bool> {
-        Binding(get: { appearance.showsSwipeHintText }, set: { appearance.setShowsSwipeHintText($0) })
+/// Appearance (S07-A49): the five color rows of S07-A27, unchanged, on their own page under Settings.
+struct AppearanceView: View {
+    @ObservedObject var appearance: AppearanceStore
+
+    var body: some View {
+        Form {
+            ForEach(ColorRole.allCases, id: \.self) { role in
+                ColorRow(appearance: appearance, role: role)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background.ignoresSafeArea())
+        .navigationTitle(Text("settings.appearance"))
+        .navigationBarTitleDisplayMode(.inline)
+        .accessibilityIdentifier("appearance.screen")
     }
 }
 
@@ -244,18 +287,51 @@ private struct ColorRow: View {
     }
 }
 
-/// Analytics (S07-A08 r3): confirmed deletions and their estimated size, from the existing totals.
+/// Analytics (S07-A08, S07-A51): confirmed deletions and their estimated size, from the existing totals, then
+/// Reset (moved from Profile, same confirmation and scope as S07-A31). Cards and the button use an 8 pt radius.
 struct AnalyticsView: View {
+    /// Redraws with the chosen language (S07-A60).
+    @Environment(\.locale) private var locale
     @ObservedObject var pending: PendingStore
+    @ObservedObject var profile: ProfileStore
+    /// Observed so Reset follows Photos mutations as they start and end.
+    @ObservedObject var actions: ActionStore
+    /// Back to the gallery after a reset.
+    let didReset: () -> Void
+    @State private var confirmingReset = false
+
+    /// Rows look like Profile's (S07-A64): the same grouped list, padding, corner radius and body text.
+    static let rowInsets = ProfileView.rowInsets
 
     var body: some View {
         List {
             Section {
                 DeletionTotalsRows(totals: pending.totals, idPrefix: "analytics")
+                    .font(.body)
+                    .listRowInsets(Self.rowInsets)
             } header: {
                 Text("analytics.section")
             } footer: {
                 Text("analytics.footer").foregroundColor(Theme.secondary)
+            }
+            .listRowBackground(Theme.placeholder)
+            Section {
+                Button(role: .destructive) {
+                    confirmingReset = true
+                } label: {
+                    Label("analytics.reset", systemImage: "arrow.counterclockwise")
+                        .foregroundColor(profile.canReset ? Theme.danger : Theme.secondary.opacity(0.5))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!profile.canReset)
+                .listRowInsets(Self.rowInsets)
+                .accessibilityIdentifier("analytics.reset")
+            } footer: {
+                Text(profile.isMutationInFlight ? "profile.reset.busy" : "profile.reset.footer")
+                    .foregroundColor(Theme.secondary)
+                    .accessibilityIdentifier("analytics.reset.footer")
             }
             .listRowBackground(Theme.placeholder)
         }
@@ -263,6 +339,22 @@ struct AnalyticsView: View {
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle(Text("menu.analytics"))
         .navigationBarTitleDisplayMode(.inline)
+        .alert(Text("profile.reset.title"), isPresented: $confirmingReset) {
+            Button("profile.reset.confirm", role: .destructive) {
+                if profile.reset() { didReset() }
+            }
+            .accessibilityIdentifier("profile.reset.confirm")
+            Button("profile.reset.cancel", role: .cancel) {}
+                .accessibilityIdentifier("profile.reset.cancel")
+        } message: {
+            Text("profile.reset.message")
+        }
+        .alert(
+            Text("profile.reset.failed"),
+            isPresented: Binding(get: { profile.resetFailed }, set: { if !$0 { profile.dismissResetFailure() } })
+        ) {
+            Button("action.dismiss", role: .cancel) { profile.dismissResetFailure() }
+        }
         .accessibilityIdentifier("analytics.screen")
     }
 }
@@ -274,8 +366,10 @@ struct MenuButton: View {
 
     var body: some View {
         Button(action: action) {
+            // Slightly larger than the r12 body-size symbol (S07-A39).
             Label("menu.title", systemImage: "line.3.horizontal")
                 .labelStyle(.iconOnly)
+                .font(.title2.weight(.semibold))
                 .frame(minWidth: 44, minHeight: 44)
         }
         .foregroundColor(palette.title)
@@ -342,6 +436,9 @@ struct SideMenu: View {
                 .accessibilityIdentifier("menu.\(destination.rawValue)")
             }
             Spacer()
+            PoweredByFooter()
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 12)
         }
         .padding(.horizontal, 20)
         .padding(.top, 24)
@@ -354,4 +451,35 @@ struct SideMenu: View {
     }
 
     private func close() { isOpen = false }
+}
+
+/// "Powered by EasySoftGroup" at the bottom of the drawer (S07-A54). Only the company name is a link; it opens
+/// the system browser, and the app itself sends nothing.
+struct PoweredByFooter: View {
+    /// Placeholder brand colors chosen by the owner on 2026-12-08 (blue-violet to warm gold); replace here.
+    static let gradient = LinearGradient(
+        colors: [
+            Color(red: 0x5B / 255, green: 0x4B / 255, blue: 0xEB / 255),
+            Color(red: 0xF2 / 255, green: 0xB6 / 255, blue: 0x40 / 255),
+        ],
+        startPoint: .leading, endPoint: .trailing)
+    static let url = URL(string: "https://easysoftgroup.com")
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text("menu.poweredBy")
+                .foregroundColor(Theme.secondary)
+            if let url = Self.url {
+                Link(destination: url) {
+                    Text(verbatim: "EasySoftGroup")
+                        .fontWeight(.bold)
+                        .foregroundStyle(Self.gradient)
+                }
+                .accessibilityHint(Text("menu.poweredBy.hint"))
+                .accessibilityIdentifier("menu.poweredBy.link")
+            }
+        }
+        .font(.footnote)
+        .multilineTextAlignment(.center)
+    }
 }

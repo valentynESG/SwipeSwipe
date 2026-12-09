@@ -1,195 +1,126 @@
 import SwiftUI
 
-/// Profile (S07-A30, S07-A31, S07-A37): a pushed page with the on-demand photo storage estimate, then the
-/// Analytics link and, at the bottom, Reset App Data. Keeps the fixed dark theme, as Settings does.
+/// The app language (S07-A60): read once at launch and after Reset, saved locally on each choice, and applied
+/// at once by setting `AppLanguage.current` (string lookups) and the root `\.locale` (formats, `Text` keys).
+@MainActor
+final class LanguageStore: ObservableObject {
+    @Published private(set) var language: AppLanguage
+    private let storage: LanguageStoring?
+
+    init(storage: LanguageStoring?) {
+        self.storage = storage
+        let saved = AppLanguage(code: storage?.loadLanguage())
+        language = saved
+        AppLanguage.current = saved
+    }
+
+    func choose(_ language: AppLanguage) {
+        guard language != self.language else { return }
+        storage?.saveLanguage(language.rawValue)
+        AppLanguage.current = language
+        self.language = language
+    }
+
+    /// After Reset App Data: no saved choice, so English (S07-A60).
+    func reload() {
+        let saved = AppLanguage(code: storage?.loadLanguage())
+        AppLanguage.current = saved
+        if saved != language { language = saved }
+    }
+}
+
+/// Profile (S07-A59): Language, then Analytics, in compact rows with the same slightly larger padding; each
+/// whole row is tappable. Keeps the fixed dark theme, as Settings does.
 struct ProfileView: View {
-    @ObservedObject var profile: ProfileStore
-    @ObservedObject var gallery: GalleryStore
-    /// Observed so the reset button follows Photos mutations as they start and end.
-    @ObservedObject var actions: ActionStore
-    @ObservedObject var pending: PendingStore
-    /// Back to the gallery after a reset.
-    let didReset: () -> Void
-    @State private var confirmingReset = false
+    /// 14 pt above and below one line of body text, 16 pt at the sides (S07-A59).
+    static let rowInsets = EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16)
+
+    @ObservedObject var language: LanguageStore
 
     var body: some View {
         List {
-            storageSection
-            if case let .finished(breakdown) = profile.estimate, !breakdown.largest.isEmpty {
-                largestSection(breakdown)
+            Section {
+                NavigationLink(value: MenuDestination.language) {
+                    HStack {
+                        Label(MenuDestination.language.titleKey, systemImage: MenuDestination.language.symbol)
+                            .foregroundColor(Theme.title)
+                        Spacer()
+                        Text(verbatim: language.language.nativeName).foregroundColor(Theme.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .listRowInsets(Self.rowInsets)
+                .accessibilityIdentifier("profile.language")
+                // Pushes Analytics on the gallery's stack: its Back returns here (S07-A37).
+                NavigationLink(value: MenuDestination.analytics) {
+                    Label("menu.analytics", systemImage: MenuDestination.analytics.symbol)
+                        .foregroundColor(Theme.title)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .listRowInsets(Self.rowInsets)
+                .accessibilityIdentifier("profile.analytics")
             }
-            analyticsSection
-            resetSection
+            .listRowBackground(Theme.placeholder)
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle(Text("menu.profile"))
         .navigationBarTitleDisplayMode(.inline)
-        .alert(Text("profile.reset.title"), isPresented: $confirmingReset) {
-            Button("profile.reset.confirm", role: .destructive) {
-                if profile.reset() { didReset() }
-            }
-            .accessibilityIdentifier("profile.reset.confirm")
-            Button("profile.reset.cancel", role: .cancel) {}
-                .accessibilityIdentifier("profile.reset.cancel")
-        } message: {
-            Text("profile.reset.message")
-        }
-        .alert(
-            Text("profile.reset.failed"),
-            isPresented: Binding(get: { profile.resetFailed }, set: { if !$0 { profile.dismissResetFailure() } })
-        ) {
-            Button("action.dismiss", role: .cancel) { profile.dismissResetFailure() }
-        }
         .accessibilityIdentifier("profile.screen")
     }
+}
 
-    // MARK: Storage estimate (S07-A30)
+/// One choice of a single-choice list: the title, and a checkmark beside the current one (S07-A60, S07-A62).
+/// The whole row is the button.
+struct CheckmarkRow: View {
+    let title: Text
+    let isSelected: Bool
+    let action: () -> Void
 
-    private var storageSection: some View {
-        Section {
-            switch profile.estimate {
-            case .notStarted:
-                Button {
-                    profile.startEstimate()
-                } label: {
-                    Label("profile.storage.start", systemImage: "internaldrive")
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                title.foregroundColor(Theme.title)
+                Spacer()
+                if isSelected {
+                    Image(systemName: "checkmark")
                         .foregroundColor(Theme.accent)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .accessibilityHidden(true)
                 }
-                .disabled(!profile.canEstimate)
-                .accessibilityIdentifier("profile.storage.start")
-            case let .running(done, total):
-                HStack(spacing: 12) {
-                    ProgressView().tint(Theme.title)
-                    Text(progressText(done: done, total: total))
-                        .foregroundColor(Theme.title)
-                        .monospacedDigit()
-                        .accessibilityIdentifier("profile.storage.progress")
-                    Spacer(minLength: 0)
-                    Button("profile.storage.cancel") { profile.cancelEstimate() }
-                        .foregroundColor(Theme.accent)
-                        .buttonStyle(.borderless)
-                        .accessibilityIdentifier("profile.storage.cancel")
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowInsets(ProfileView.rowInsets)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// Profile › Language (S07-A60): English and Українська, each in its own name, the current one checked.
+/// A choice applies at once and is saved.
+struct LanguageView: View {
+    @ObservedObject var language: LanguageStore
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(AppLanguage.allCases, id: \.self) { option in
+                    CheckmarkRow(title: Text(verbatim: option.nativeName), isSelected: option == language.language) {
+                        language.choose(option)
+                    }
+                    .environment(\.locale, option.locale)
+                    .accessibilityIdentifier("language.\(option.rawValue)")
                 }
-                .frame(minHeight: 44)
-            case let .finished(breakdown):
-                totalRow("profile.storage.total", bytes: breakdown.knownBytes, count: breakdown.photoCount, id: "total")
-                    .font(.body.weight(.semibold))
-                totalRow(
-                    "profile.storage.screenshots", bytes: breakdown.screenshots.knownBytes,
-                    count: breakdown.screenshots.count, id: "screenshots")
-                totalRow(
-                    "profile.storage.other", bytes: breakdown.otherPhotos.knownBytes,
-                    count: breakdown.otherPhotos.count, id: "other")
-                HStack {
-                    Text("profile.storage.unknown").foregroundColor(Theme.title)
-                    Spacer()
-                    Text(breakdown.unknownCount, format: .number)
-                        .foregroundColor(Theme.title)
-                        .monospacedDigit()
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("profile.storage.unknown")
-                Button {
-                    profile.startEstimate()
-                } label: {
-                    Label("profile.storage.recalculate", systemImage: "arrow.clockwise")
-                        .foregroundColor(Theme.accent)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                }
-                .accessibilityIdentifier("profile.storage.recalculate")
+            } footer: {
+                Text("profile.language.footer").foregroundColor(Theme.secondary)
             }
-        } header: {
-            Text("profile.storage.section")
-        } footer: {
-            Text("profile.storage.footer").foregroundColor(Theme.secondary)
+            .listRowBackground(Theme.placeholder)
         }
-        .listRowBackground(Theme.placeholder)
-    }
-
-    private func totalRow(_ titleKey: LocalizedStringKey, bytes: Int64, count: Int, id: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(titleKey).foregroundColor(Theme.title)
-                Text(L10n.format("profile.storage.photos", count))
-                    .font(.footnote)
-                    .foregroundColor(Theme.secondary)
-            }
-            Spacer()
-            Text(L10n.format("progress.estimate.value", ByteText.text(bytes)))
-                .foregroundColor(Theme.title)
-                .monospacedDigit()
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("profile.storage.\(id)")
-    }
-
-    private func progressText(done: Int, total: Int) -> String {
-        guard total > 0 else { return NSLocalizedString("profile.storage.counting", comment: "Counting photos") }
-        return L10n.format("profile.storage.progress", L10n.number(done), L10n.number(total))
-    }
-
-    private func largestSection(_ breakdown: StorageBreakdown) -> some View {
-        Section {
-            ForEach(breakdown.largest, id: \.id) { item in
-                HStack(spacing: 12) {
-                    // The existing offline thumbnail; a placeholder when the photo is not on this device.
-                    ThumbnailCell(store: gallery, id: item.id, index: -1)
-                        .frame(width: 56, height: 56)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                        .allowsHitTesting(false)
-                    Spacer(minLength: 0)
-                    Text(L10n.format("progress.estimate.value", ByteText.text(item.bytes)))
-                        .foregroundColor(Theme.title)
-                        .monospacedDigit()
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(
-                    Text(L10n.format("profile.largest.item", ByteText.text(item.bytes))))
-                .accessibilityIdentifier("profile.largest.row")
-            }
-        } header: {
-            Text("profile.largest.section")
-        } footer: {
-            Text("profile.largest.footer").foregroundColor(Theme.secondary)
-        }
-        .listRowBackground(Theme.placeholder)
-    }
-
-    // MARK: Analytics (S07-A37)
-
-    /// Pushes the existing Analytics page onto the gallery's stack: its Back returns here.
-    private var analyticsSection: some View {
-        Section {
-            NavigationLink(value: MenuDestination.analytics) {
-                Label("menu.analytics", systemImage: MenuDestination.analytics.symbol)
-                    .foregroundColor(Theme.title)
-                    .frame(minHeight: 44, alignment: .leading)
-            }
-            .accessibilityIdentifier("profile.analytics")
-        }
-        .listRowBackground(Theme.placeholder)
-    }
-
-    // MARK: Reset App Data (S07-A31)
-
-    private var resetSection: some View {
-        Section {
-            Button(role: .destructive) {
-                confirmingReset = true
-            } label: {
-                Label("profile.reset.button", systemImage: "arrow.counterclockwise")
-                    .foregroundColor(profile.canReset ? Theme.danger : Theme.secondary.opacity(0.5))
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            }
-            .disabled(!profile.canReset)
-            .accessibilityIdentifier("profile.reset")
-        } footer: {
-            Text(profile.isMutationInFlight ? "profile.reset.busy" : "profile.reset.footer")
-                .foregroundColor(Theme.secondary)
-                .accessibilityIdentifier("profile.reset.footer")
-        }
-        .listRowBackground(Theme.placeholder)
+        .scrollContentBackground(.hidden)
+        .background(Theme.background.ignoresSafeArea())
+        .navigationTitle(Text("profile.language"))
+        .navigationBarTitleDisplayMode(.inline)
+        .accessibilityIdentifier("language.screen")
     }
 }

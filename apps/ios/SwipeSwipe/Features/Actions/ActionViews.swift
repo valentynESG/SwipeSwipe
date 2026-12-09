@@ -41,7 +41,8 @@ struct ActionBar: View {
                 "action.favorite", action: .favorite, active: isFavorite, id: "action.favorite",
                 tint: palette.accent, stateKey: "action.state.favorite"
             ) {
-                actions.perform(.favorite)
+                // Filled: Favorite off; empty: on (S07-A47).
+                actions.toggleFavorite()
             }
             .overlay {
                 if actions.phase != .idle, !actions.card.isLeaving {
@@ -131,6 +132,7 @@ struct ActionFailureBanner: View {
         case .undoNotSaved(reviewStillMarked: true): return "action.error.undoNotSaved.reviewed"
         case .undoNotSaved(reviewStillMarked: false): return "action.error.undoNotSaved"
         case .notDeletable: return "action.error.notDeletable"
+        case .unqueueNotSaved: return "action.error.unqueueNotSaved"
         }
     }
 }
@@ -189,57 +191,6 @@ struct SwipeHintView: View {
         case .action(.queue): return palette.danger
         case .returnToGrid: return palette.titleOnDark
         }
-    }
-}
-
-/// Grid feedback after the last unreviewed photo (S03-A05), with Undo while it is available.
-struct ReviewNoticeBanner: View {
-    @Environment(\.palette) private var palette
-    @ObservedObject var actions: ActionStore
-
-    var body: some View {
-        VStack(spacing: 8) {
-            if let notice = actions.notice {
-                message(LocalizedStringKey(Self.key(notice)), id: "review.notice")
-            }
-            ActionFailureBanner(actions: actions)
-        }
-    }
-
-    static func key(_ notice: ActionStore.Notice) -> String {
-        switch notice {
-        case .allReviewed: return "review.allReviewed"
-        case .endReached: return "review.endReached"
-        case .reviewAgainFinished: return "review.again.finished"
-        case .nothingToReviewAgain: return "review.again.nothing"
-        }
-    }
-
-    private func message(_ key: LocalizedStringKey, id: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "checkmark.circle.fill").foregroundColor(palette.accent)
-            Text(key)
-                .font(.footnote)
-                .foregroundColor(palette.title)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier(id)
-            Spacer(minLength: 0)
-            if actions.canUndo {
-                Button("action.undo") { actions.undo() }
-                    .foregroundColor(palette.accent)
-                    .accessibilityIdentifier("action.undo")
-            }
-            Button {
-                actions.dismissMessages()
-            } label: {
-                Label("action.dismiss", systemImage: "xmark").labelStyle(.iconOnly)
-            }
-            .foregroundColor(palette.secondary)
-            .accessibilityIdentifier("action.dismiss")
-        }
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 10).fill(palette.placeholder))
-        .padding(.horizontal, 12)
     }
 }
 

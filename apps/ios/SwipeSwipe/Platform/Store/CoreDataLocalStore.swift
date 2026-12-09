@@ -18,7 +18,7 @@ final class CoreDataLocalStore: @unchecked Sendable {
     }
 
     /// The current model version. Entities and attributes are listed so tests can prove no binary attribute exists.
-    static let modelVersion = "8"
+    static let modelVersion = "9"
     static let directoryName = "LocalStore"
     static let fileName = "SwipeSwipe.sqlite"
 
@@ -90,7 +90,7 @@ final class CoreDataLocalStore: @unchecked Sendable {
 
     // MARK: Model
 
-    static let model: NSManagedObjectModel = makeModel(version: 8)
+    static let model: NSManagedObjectModel = makeModel(version: 9)
 
     /// Version 1 (S02), kept exactly as shipped so its stores can be recognized and migrated.
     static let modelVersion1: NSManagedObjectModel = makeModel(version: 1)
@@ -106,9 +106,11 @@ final class CoreDataLocalStore: @unchecked Sendable {
     static let modelVersion6: NSManagedObjectModel = makeModel(version: 6)
     /// Version 7 (S07 r8 to r10), kept exactly as built.
     static let modelVersion7: NSManagedObjectModel = makeModel(version: 7)
+    /// Version 8 (S07 r11 to r14), kept exactly as built.
+    static let modelVersion8: NSManagedObjectModel = makeModel(version: 8)
 
     /// Older versions this build migrates, newest first.
-    static var olderModels: [NSManagedObjectModel] { [modelVersion7, modelVersion6, modelVersion5, modelVersion4, modelVersion3, modelVersion2, modelVersion1] }
+    static var olderModels: [NSManagedObjectModel] { [modelVersion8, modelVersion7, modelVersion6, modelVersion5, modelVersion4, modelVersion3, modelVersion2, modelVersion1] }
 
     private static func attribute(
         _ name: String, _ type: NSAttributeType, optional: Bool = true, defaultValue: Any? = nil
@@ -161,6 +163,10 @@ final class CoreDataLocalStore: @unchecked Sendable {
             preferenceAttributes.append(attribute("mediaFilter", .stringAttributeType))
             preferenceAttributes.append(attribute("grouping", .stringAttributeType))
             preferenceAttributes.append(attribute("groupSort", .stringAttributeType))
+        }
+        if version >= 9 {
+            // The app language (S07-A60): "en" or "uk"; nil means English until the user chooses.
+            preferenceAttributes.append(attribute("language", .stringAttributeType))
         }
         let preferences = entity("Preferences", preferenceAttributes)
         let resume = entity("Resume", [attribute("assetID", .stringAttributeType)])
@@ -423,6 +429,15 @@ final class CoreDataLocalStore: @unchecked Sendable {
     func saveSwipeHintTextChoice(_ shown: Bool) {
         write { context in
             Self.singletonForWriting("Preferences", in: context).setValue(shown, forKey: "swipeHintText")
+        }
+    }
+
+    /// The chosen app language code (S07-A60), or `nil` when none was chosen.
+    func readLanguage() -> String? { readPreference("language") as? String }
+
+    func saveLanguageCode(_ code: String) {
+        write { context in
+            Self.singletonForWriting("Preferences", in: context).setValue(code, forKey: "language")
         }
     }
 
@@ -832,6 +847,11 @@ extension CoreDataLocalStore: AppearanceStoring {
     func saveColor(_ hex: String, for role: ColorRole) { saveColorHex(hex, for: role) }
     func loadSwipeHintText() -> Bool? { readSwipeHintText() }
     func saveSwipeHintText(_ shown: Bool) { saveSwipeHintTextChoice(shown) }
+}
+
+extension CoreDataLocalStore: LanguageStoring {
+    func loadLanguage() -> String? { readLanguage() }
+    func saveLanguage(_ code: String) { saveLanguageCode(code) }
 }
 
 extension CoreDataLocalStore: GuideStoring {

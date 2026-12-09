@@ -5,6 +5,8 @@ import SwiftUI
 /// below. Swipes: left queues, right skips, up favorites, down returns to the grid; a tap on the left or
 /// right half shows the previous or next photo (S07-A04). Every gesture moves the card (S07-A05).
 struct ViewerView: View {
+    /// Redraws with the chosen language (S07-A60).
+    @Environment(\.locale) private var locale
     @Environment(\.palette) private var palette
     @ObservedObject var viewer: ViewerStore
     @ObservedObject var gallery: GalleryStore
@@ -26,6 +28,10 @@ struct ViewerView: View {
             VStack(spacing: 0) {
                 topBar
                 StorageBanner(storage: storage)
+                // Size left, date right, above the photo (S07-A66).
+                MetadataRow(
+                    size: viewer.shownID.map { actions.size(of: $0) } ?? nil,
+                    date: viewer.shownDateText)
                 photoArea
                 ActionFailureBanner(actions: actions)
                     .padding(.vertical, 4)
@@ -53,6 +59,10 @@ struct ViewerView: View {
             guide.viewerOpened()
         }
         .onDisappear { guide.viewerClosed() }
+        // The size for the metadata row, read once per photo from Photos metadata (S07-A41).
+        .task(id: viewer.shownID) {
+            if let id = viewer.shownID { await actions.loadSize(for: id)?.value }
+        }
     }
 
     // MARK: Photo and card (S07-A05)
@@ -65,7 +75,7 @@ struct ViewerView: View {
                 ZoomableImageView(
                     image: viewer.shownImage,
                     identity: viewer.shownID,
-                    label: NSLocalizedString("viewer.image", comment: "Viewer image label"),
+                    label: L10n.string("viewer.image"),
                     position: positionText,
                     swipe: ZoomableImageView.SwipeHandlers(
                         changed: { actions.swipeChanged(translation: $0) },
@@ -125,8 +135,8 @@ struct ViewerView: View {
 
     // MARK: Top bar (S07-A03)
 
-    /// Back, Undo, the photo's state, its date and the queue badge. At accessibility text sizes the
-    /// date moves to its own row (S06-A02); Review Again always has its own row.
+    /// Back, Undo, the grid button, the photo's state and the queue badge; the date is in the metadata row
+    /// under the photo (S07-A41). Review Again always has its own row.
     private var topBar: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 8) {
@@ -144,11 +154,8 @@ struct ViewerView: View {
                 undoButton
                 Spacer(minLength: 4)
                 stateMark
-                if !typeSize.isAccessibilitySize { dateText }
                 QueueBadgeButton(pending: pending)
             }
-            if typeSize.isAccessibilitySize { dateText }
-            reviewAgainText
         }
         .padding(.horizontal, 8)
         .padding(.bottom, 2)
@@ -190,42 +197,12 @@ struct ViewerView: View {
         .accessibilityIdentifier("action.undo")
     }
 
-    @ViewBuilder private var reviewAgainText: some View {
-        if actions.reviewAgain != nil {
-            Text(L10n.format("review.again.remaining", actions.reviewAgainRemaining))
-                .font(.footnote.weight(.semibold))
-                .foregroundColor(palette.accentAlt)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 8)
-                .accessibilityIdentifier("viewer.reviewAgain")
-        }
-    }
-
     @ViewBuilder private var stateMark: some View {
         if let id = viewer.shownID, pending.contains(id) {
             Image(systemName: "trash.circle.fill")
                 .foregroundColor(palette.danger)
                 .accessibilityLabel(Text("queue.queued"))
                 .accessibilityIdentifier("viewer.queued")
-        } else if let id = viewer.shownID, actions.isReviewed(id) {
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundColor(palette.accent)
-                .accessibilityLabel(Text("review.reviewed"))
-                .accessibilityIdentifier("viewer.reviewed")
-        }
-    }
-
-    @ViewBuilder private var dateText: some View {
-        if let date = viewer.shownDateText {
-            Text(date)
-                .font(.subheadline.weight(.semibold))
-                .foregroundColor(palette.title)
-                .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
-                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                .fixedSize(horizontal: false, vertical: true)
-                .layoutPriority(1)
-                .padding(.horizontal, typeSize.isAccessibilitySize ? 8 : 0)
-                .accessibilityIdentifier("viewer.date")
         }
     }
 
@@ -304,5 +281,49 @@ private struct FavoriteAcknowledgement: View {
                 reduceMotion ? .linear(duration: 0.1) : .spring(response: 0.3, dampingFraction: 0.6), value: isShown)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// One row between the photo and the actions (S07-A41): the estimated file size at the left, the capture date at
+/// the right. At accessibility text sizes the two stack. The size comes from Photos metadata only.
+struct MetadataRow: View {
+    /// Redraws with the chosen language (S07-A60).
+    @Environment(\.locale) private var locale
+    /// `nil` while it is read; `.unknown` reads "Unknown size".
+    let size: ByteEstimate?
+    let date: String?
+    @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            Text(sizeText ?? " ")
+                .monospacedDigit()
+                .accessibilityHidden(sizeText == nil)
+                .accessibilityIdentifier("viewer.size")
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+            if let date {
+                Text(date)
+                    .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+                    .accessibilityIdentifier("viewer.date")
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundColor(palette.title)
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+    }
+
+    var sizeText: String? { Self.text(size) }
+
+    static func text(_ size: ByteEstimate?) -> String? {
+        switch size {
+        case let .known(bytes)?: return ByteText.text(bytes)
+        case .unknown?: return L10n.string("viewer.size.unknown")
+        case nil: return nil
+        }
     }
 }

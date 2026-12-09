@@ -97,12 +97,12 @@ final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
         accessibilityTraits = .image
         // VoiceOver cannot aim at a half of the photo: previous and next are custom actions instead.
         navigationActions = [
-            UIAccessibilityCustomAction(name: NSLocalizedString("viewer.previous", comment: "Previous photo")) {
+            UIAccessibilityCustomAction(name: L10n.string("viewer.previous")) {
                 [weak self] _ in
                 self?.swipe.tapped(.previous)
                 return true
             },
-            UIAccessibilityCustomAction(name: NSLocalizedString("viewer.next", comment: "Next photo")) {
+            UIAccessibilityCustomAction(name: L10n.string("viewer.next")) {
                 [weak self] _ in
                 self?.swipe.tapped(.next)
                 return true

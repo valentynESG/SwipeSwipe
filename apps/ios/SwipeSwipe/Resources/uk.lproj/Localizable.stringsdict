@@ -22,7 +22,7 @@
 			<string>Зчитування розмірів ще %d фотографії…</string>
 		</dict>
 	</dict>
-	<key>progress.button</key>
+	<key>progress.count</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -33,13 +33,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Прогрес: лишилося переглянути %d фотографію</string>
+			<string>%d фотографія в цьому перегляді</string>
 			<key>few</key>
-			<string>Прогрес: лишилося переглянути %d фотографії</string>
+			<string>%d фотографії в цьому перегляді</string>
 			<key>many</key>
-			<string>Прогрес: лишилося переглянути %d фотографій</string>
+			<string>%d фотографій в цьому перегляді</string>
 			<key>other</key>
-			<string>Прогрес: лишилося переглянути %d фотографії</string>
+			<string>%d фотографії в цьому перегляді</string>
 		</dict>
 	</dict>
 	<key>progress.unknownSizes</key>

@@ -254,3 +254,55 @@ All seven r1 specifications were drafts until the owner approved them. For each 
 | Statement | Decisions asked first: Ukrainian "Full Ukrainian localization"; Progress button "Keep it on the right". Then asked whether S07 r12 is approved as written (menu button far left with the "Gallery"/"Галерея" title beside it; Progress, queue, Filters and Sort on the right in one row on iPhone 13 with a three-digit queue; drawer Profile, Settings, Help; Analytics inside Profile above Reset App Data with Back to Profile and then to the gallery at the same scroll position; full Ukrainian localization), the owner chose "Approve S07 r12". |
 | Accepted decisions | S07-A01 to S07-A38 as written; S07-A09, S07-A10, S07-A30 and S07-A32 amended by r12. P19 (English first, localization infrastructure) gains a Ukrainian localization. |
 | Exclusions | Local only: no commits, pushes, PRs or CI runs. |
+
+## S07 r13 · Header and filter control, Smallest First, viewer metadata and grid button, queued swipes and Favorite, session Undo history, Settings and Profile pages, Reset in Analytics, practice, drawer footer, deletion review screen
+
+| Field | Value |
+|---|---|
+| Stage / revision | S07 r13 (docs/specs/S07.md) |
+| Spec Git blob | `729c8ae429796c166afe2e836948742df56f57b1` (`git hash-object` of the working-tree file; not committed) |
+| Spec SHA-256 | `2086da16d3ca0b93b6ede61d1f827d3ee3a05436509f95e57e5398c2c9166d9f` |
+| Owner | Repository owner (local Claude Code session) |
+| Date | 2026-12-08 |
+| Statement | Asked whether S07 r13 is approved as written (S07-A39 to S07-A57, with the stated interpretations: the viewer's filled trash stays without an Undo entry and drops only that photo's entries; a confirmed deletion drops only the deleted photos' entries; un-queueing after a Favorite marks the photo reviewed; demo photos stay app-drawn and cached; the storage estimate code stays unreachable), the owner chose "Approve S07 r13". Brand gradient: "Placeholder colors" (#5B4BEB to #F2B640). Language: "Row only" (English shown as the only, selected language; Ukrainian strings kept). |
+| Accepted decisions | S07-A01 to S07-A57 as written; S07-A02, S07-A04, S07-A05, S07-A07, S07-A19, S07-A24, S07-A29, S07-A30, S07-A31, S07-A37 and D02 amended by r13. |
+| Exclusions | Local only: no commits, pushes, PRs or CI runs. |
+
+## S07 r14 · Icon-only Filters control, header order and spacing
+
+| Field | Value |
+|---|---|
+| Stage / revision | S07 r14 (docs/specs/S07.md) |
+| Spec Git blob | `e5d479ba5835ee32d1130b0f1c2ac50cc3449cdd` (`git hash-object` of the working-tree file; not committed) |
+| Spec SHA-256 | `7f2d585ccd0881eda215100fa5d7f4a927a7fa0b3df90b2f7c4b0a1390a565d1` |
+| Owner | Repository owner (local Claude Code session) |
+| Date | 2026-12-08 |
+| Statement | The owner asked for an icon-only Filters button with no filter name, the existing Filters menu with checkmarks, a highlighted icon for a non-default filter, the VoiceOver label kept, and the menu, title, filter, sort and trash-with-badge on one tighter row with 44 pt targets on iPhone 13 with a three-digit queue. Asked about the Progress button, the owner chose "Keep Progress": order menu, Gallery, Progress, Filters, Sort, trash with badge. |
+| Accepted decisions | S07-A01 to S07-A58 as written; S07-A36 and S07-A39 amended by r14. |
+| Exclusions | Local only: no commits, pushes, PRs or CI runs. |
+
+## S07 r15 · Profile padding, English or Ukrainian in the app, Swipe Hints in Help, Photo After Marking, no review progress
+
+| Field | Value |
+|---|---|
+| Stage / revision | S07 r15 (docs/specs/S07.md) |
+| Spec Git blob | `d4c1ce854a9e401d61dbf638cc424c9f50c86840` (`git hash-object` of the working-tree file; not committed) |
+| Spec SHA-256 | `e10204ad8a5c5ef82ac0b6cf62c9a46d7dd9f7c03df695f60d9309f93dab47c5` |
+| Owner | Repository owner (local Claude Code session) |
+| Date | 2026-12-09 |
+| Statement | Asked whether S07 r15 is approved (language saved in store version 9 and applied at once, English until chosen, Reset returns to English; the permission prompt follows the iPhone's language; review marks kept unused in the schema; Swipe Hints in Help, Photo After Marking, Profile padding), the owner chose "Approve S07 r15". Progress: "remove modal that open on click, but icon and amount of photos should be stayed and safe functionality", implemented as a non-interactive chart icon with the number of photos in the current view, and the All Photos / Latest N scope moved to Settings so it stays changeable. Skip at the end: "Stay on it". |
+| Accepted decisions | S07-A01 to S07-A63 as written; amendments as listed in the r15 header. |
+| Exclusions | Local only: no commits, pushes, PRs or CI runs. |
+
+## S07 r16 · Analytics rows, drawer Back, viewer metadata above, deletion screen Cancel and rows, sort loader
+
+| Field | Value |
+|---|---|
+| Stage / revision | S07 r16 (docs/specs/S07.md) |
+| Spec Git blob | `224e9c8703d11efb0532f05de0d2cc7b6d68b73f` (`git hash-object` of the working-tree file; not committed) |
+| Spec SHA-256 | `ed7a755fe97e0ed5d0e525324708aa2cb8eccf346219fa6a5ccfb44923588d80` |
+| Owner | Repository owner (local Claude Code session) |
+| Date | 2026-12-09 |
+| Statement | Asked to approve S07 r16 (grid button removed because iOS has no documented public way to open Apple Photos; Cancel unchecks the whole batch and closes, Close keeps checkboxes; per-row gallery icon switching to All Photos when filtered out; sort loader after about 0.3 s, latest sort wins; drawer Back returns to the open drawer with the scroll kept), the owner chose "Approve S07 r16". |
+| Accepted decisions | S07-A01 to S07-A69 as written; amendments as listed in the r16 header. |
+| Exclusions | Local only: no commits, pushes, PRs or CI runs. |

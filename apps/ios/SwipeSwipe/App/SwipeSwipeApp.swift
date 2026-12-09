@@ -10,7 +10,7 @@ struct SwipeSwipeApp: App {
             RootView(
                 store: root.gallery, viewer: root.viewer, actions: root.actions, pending: root.pending,
                 storage: root.storage, insights: root.insights, appearance: root.appearance, guide: root.guide,
-                profile: root.profile)
+                profile: root.profile, language: root.language)
                 .preferredColorScheme(.dark)
         }
     }
@@ -28,10 +28,12 @@ final class AppRoot: ObservableObject {
     let appearance: AppearanceStore
     let guide: GuideStore
     let profile: ProfileStore
+    let language: LanguageStore
 
     init(
         gallery: GalleryStore, viewer: ViewerStore, actions: ActionStore, pending: PendingStore, storage: StorageStore,
-        insights: InsightsStore, appearance: AppearanceStore, guide: GuideStore, profile: ProfileStore
+        insights: InsightsStore, appearance: AppearanceStore, guide: GuideStore, profile: ProfileStore,
+        language: LanguageStore
     ) {
         self.gallery = gallery
         self.viewer = viewer
@@ -42,6 +44,7 @@ final class AppRoot: ObservableObject {
         self.appearance = appearance
         self.guide = guide
         self.profile = profile
+        self.language = language
     }
 }
 
@@ -60,7 +63,7 @@ enum AppComposition {
             authorizer: PhotoKitAuthorization(), source: library, loader: library, system: UIKitSystemAccess(),
             state: store, mutator: PhotoKitFavorites(), reviews: store, queue: store, deletion: PhotoKitDeletion(),
             health: store, feedback: SystemActionFeedback(), appearance: store, guides: store,
-            estimator: PhotoKitStorageEstimate(), resetter: store)
+            estimator: PhotoKitStorageEstimate(), resetter: store, languages: store)
     }
 
     static func makeRoot(
@@ -78,8 +81,11 @@ enum AppComposition {
         appearance: AppearanceStoring? = nil,
         guides: GuideStoring? = nil,
         estimator: StorageEstimating? = nil,
-        resetter: AppDataResetting? = nil
+        resetter: AppDataResetting? = nil,
+        languages: LanguageStoring? = nil
     ) -> AppRoot {
+        // First, so every string and format below already reads the chosen language (S07-A60).
+        let language = LanguageStore(storage: languages)
         let saved = state.load()
         // Cold start (S07-A12): this runs once per process. An abandoned queue is cleared with its review
         // marks restored; the journal was already compacted at open, so interrupted rows stay. If the
@@ -103,9 +109,10 @@ enum AppComposition {
             viewer?.inputBlocked = blocked
         }
         // After a failed migration succeeds on Try Again, read the saved state again.
-        storage.onRecovered = { [weak gallery, weak viewer, weak actions, weak guide] in
+        storage.onRecovered = { [weak gallery, weak viewer, weak actions, weak guide, weak language] in
             guard let gallery, let viewer, let actions else { return }
             guide?.reload()
+            language?.reload()
             let reloaded = state.load()
             // Still this launch: nothing can have been queued while the store was closed.
             ColdStart.clearAbandonedQueue(queue)
@@ -116,23 +123,23 @@ enum AppComposition {
             gallery.setGroupOrder(reloaded.presentation.groupOrder, anchor: viewer.selectedID)
             actions.reloadFromStore()
         }
-        let insights = InsightsStore(gallery: gallery, viewer: viewer, actions: actions, pending: pending)
+        let insights = InsightsStore(gallery: gallery, viewer: viewer)
         let appearanceStore = AppearanceStore(storage: appearance)
         let profile = ProfileStore(
             estimator: estimator, resetter: resetter, gallery: gallery, actions: actions, pending: pending)
         // Reset App Data (S07-A31): the store is already empty; every store reads its defaults again.
         profile.onReset = {
-            [weak gallery, weak viewer, weak actions, weak appearanceStore, weak guide, weak insights] in
-            insights?.isPresented = false
+            [weak gallery, weak viewer, weak actions, weak appearanceStore, weak guide, weak language] in
             if viewer?.route == .viewer { viewer?.close() }
             actions?.resetAfterAppDataReset()
             gallery?.resetToDefaults()
             appearanceStore?.reload()
             guide?.reload()
+            language?.reload()
         }
         return AppRoot(
             gallery: gallery, viewer: viewer, actions: actions, pending: pending, storage: storage, insights: insights,
-            appearance: appearanceStore, guide: guide, profile: profile)
+            appearance: appearanceStore, guide: guide, profile: profile, language: language)
     }
 }
 

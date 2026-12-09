@@ -82,7 +82,19 @@ enum LibraryArrangement {
             return AssetOrdering.sorted(inScope, by: order)
         case .largestFirst:
             return largestFirst(inScope, sizes: sizes)
+        case .smallestFirst:
+            return smallestFirst(inScope, sizes: sizes)
         }
+    }
+
+    /// Known estimates ascending, unknown or unread last (S07-A40); the same stable tie-breaks as
+    /// `largestFirst`: newest known date, unknown dates last, then identifier ascending.
+    static func smallestFirst(_ entries: [AssetEntry], sizes: [AssetID: ByteEstimate]) -> [AssetEntry] {
+        let keyed = entries.map { entry in (entry, sizes[entry.id]?.bytes ?? Int64.max) }
+        return keyed.sorted { lhs, rhs in
+            if lhs.1 != rhs.1 { return lhs.1 < rhs.1 }
+            return AssetOrdering.precedes(lhs.0, rhs.0, order: .newestFirst)
+        }.map(\.0)
     }
 
     /// Known estimates descending, unknown or unread last; then newest known date, unknown dates
@@ -131,92 +143,6 @@ enum Residency: Equatable, Sendable {
     case unavailable
 }
 
-/// Review progress for the current scope (S05-A03). Each photo counts in exactly one of queued,
-/// reviewed, unavailable or remaining.
-struct ReviewProgress: Equatable, Sendable {
-    /// Photos in the current scope.
-    var inScope = 0
-    /// Authorized photos before the scope.
-    var available = 0
-    /// Reviewed and not queued.
-    var reviewed = 0
-    /// Queued for deletion (also reviewed).
-    var queued = 0
-    /// Unreviewed, not queued, and the viewer found the image is not on this device.
-    var unavailable = 0
-    /// Unreviewed, not queued and not known unavailable. Includes `unverified`.
-    var remaining = 0
-    /// Part of `remaining` whose local image was never confirmed.
-    var unverified = 0
-
-    static func compute(
-        assets: any AssetList, available: Int, reviewed: Set<AssetID>, queued: Set<AssetID>,
-        residency: [AssetID: Residency]
-    ) -> ReviewProgress {
-        var progress = ReviewProgress(inScope: assets.count, available: max(available, assets.count))
-        for index in 0..<assets.count {
-            let id = assets.id(at: index)
-            if queued.contains(id) {
-                progress.queued += 1
-            } else if reviewed.contains(id) {
-                progress.reviewed += 1
-            } else if residency[id] == .unavailable {
-                progress.unavailable += 1
-            } else {
-                progress.remaining += 1
-                if residency[id] != .local { progress.unverified += 1 }
-            }
-        }
-        return progress
-    }
-}
-
-/// One Review again pass (S05-A04, D05, docs/PRODUCT.md §3): the reviewed photos in the displayed
-/// order, frozen on entry. Each is visited once; the pass is discarded when the viewer closes.
-/// Queued photos are left out: the queue screen edits them.
-struct ReviewAgainPass: Equatable {
-    let order: [AssetID]
-    private let positions: [AssetID: Int]
-    private(set) var consumed: Set<AssetID> = []
-
-    init(assets: any AssetList, reviewed: Set<AssetID>, queued: Set<AssetID>) {
-        var order: [AssetID] = []
-        for index in 0..<assets.count {
-            let id = assets.id(at: index)
-            if reviewed.contains(id), !queued.contains(id) { order.append(id) }
-        }
-        self.order = order
-        var positions: [AssetID: Int] = [:]
-        for (index, id) in order.enumerated() { positions[id] = index }
-        self.positions = positions
-    }
-
-    func contains(_ id: AssetID) -> Bool { positions[id] != nil }
-
-    mutating func consume(_ id: AssetID) {
-        if positions[id] != nil { consumed.insert(id) }
-    }
-
-    /// Photos of this pass not visited yet and still shown and not queued.
-    func remaining(in assets: any AssetList, queued: Set<AssetID>) -> [AssetID] {
-        order.filter { !consumed.contains($0) && !queued.contains($0) && assets.index(of: $0) != nil }
-    }
-
-    /// The next photo to visit after `id`: the first unvisited one after it, else the first unvisited
-    /// one before it (skipped by moving ahead), else `nil` when the pass is done.
-    func next(after id: AssetID, in assets: any AssetList, queued: Set<AssetID>) -> AssetID? {
-        let candidates = remaining(in: assets, queued: queued)
-        guard !candidates.isEmpty else { return nil }
-        if let position = positions[id] {
-            return candidates.first { (positions[$0] ?? 0) > position } ?? candidates.first
-        }
-        if let current = assets.index(of: id) {
-            return candidates.first { (assets.index(of: $0) ?? 0) > current } ?? candidates.first
-        }
-        return candidates.first
-    }
-}
-
 /// Historical totals of deletions Photos confirmed (S05-A03, S05-A06). Independent of scope and order.
 struct DeletionTotals: Equatable, Sendable {
     var deletedCount = 0
@@ -231,11 +157,26 @@ struct DeletionTotals: Equatable, Sendable {
 
 /// Byte estimates as text, for example "2.4 MB" (locale aware, decimal file units).
 enum ByteText {
-    static func text(_ bytes: Int64) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        formatter.allowedUnits = [.useKB, .useMB, .useGB, .useTB]
-        return formatter.string(fromByteCount: max(0, bytes))
+    /// A file size in decimal units (as Files shows them) with the locale's digits and the language's unit
+    /// names (S07-A60): "0 KB" with nothing (S07-A51), "1 KB" for anything under a kilobyte, then KB without
+    /// decimals, MB with one and GB or TB with two, trailing zeros dropped.
+    static func text(_ bytes: Int64, locale: Locale = AppLanguage.currentLocale) -> String {
+        let value = max(0, bytes)
+        let units = unitNames(AppLanguage(code: locale.language.languageCode?.identifier))
+        let steps: [(divisor: Double, digits: Int)] = [(1e3, 0), (1e6, 1), (1e9, 2), (1e12, 2)]
+        var index = 0
+        while index < steps.count - 1, Double(value) >= steps[index + 1].divisor * 0.9995 { index += 1 }
+        var amount = Double(value) / steps[index].divisor
+        if index == 0, value > 0 { amount = max(1, amount.rounded()) }
+        let number = amount.formatted(.number.precision(.fractionLength(0...steps[index].digits)).locale(locale))
+        return number + "\u{00A0}" + units[index]
+    }
+
+    private static func unitNames(_ language: AppLanguage) -> [String] {
+        switch language {
+        case .english: return ["KB", "MB", "GB", "TB"]
+        case .ukrainian: return ["КБ", "МБ", "ГБ", "ТБ"]
+        }
     }
 }
 

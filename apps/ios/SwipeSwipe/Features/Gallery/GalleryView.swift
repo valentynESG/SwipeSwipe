@@ -5,6 +5,8 @@ import SwiftUI
 /// badge and the after-queueing setting (S04), largest first with size captions and the Progress
 /// screen (S05), the side menu button, the labelled sort menu and the one-line header counts (S07).
 struct GalleryView: View {
+    /// Redraws with the chosen language (S07-A60).
+    @Environment(\.locale) private var locale
     @Environment(\.palette) private var palette
     @ObservedObject var store: GalleryStore
     let viewer: ViewerStore
@@ -24,7 +26,7 @@ struct GalleryView: View {
         VStack(spacing: 0) {
             header
             StorageBanner(storage: storage)
-            ReviewNoticeBanner(actions: actions)
+            ActionFailureBanner(actions: actions)
             sizeStatus
             similarityStatus
             content
@@ -52,11 +54,13 @@ struct GalleryView: View {
         .padding(.vertical, 10)
     }
 
-    private static let controlSpacing: CGFloat = 2
+    /// Queue, Filters and Sort sit edge to edge; each keeps its own 44 pt target (S07-A39).
+    private static let controlSpacing: CGFloat = 0
 
     /// The menu button at the far left with the title beside it (S07-A36).
     private var leading: some View {
-        HStack(spacing: 6) {
+        // A 2 pt gap between the menu button and the title (S07-A39).
+        HStack(spacing: 2) {
             MenuButton(action: openMenu)
             title
         }
@@ -65,7 +69,7 @@ struct GalleryView: View {
     private func singleRowHeader(compact: Bool) -> some View {
         HStack(spacing: 0) {
             leading
-            Spacer(minLength: 8)
+            Spacer(minLength: 4)
             HStack(spacing: Self.controlSpacing) { headerControls(compact: compact) }
         }
     }
@@ -98,12 +102,12 @@ struct GalleryView: View {
             .accessibilityAddTraits(.isHeader)
     }
 
+    /// Progress, Filters, Sort, then the trash with its queue count (S07-A58).
     @ViewBuilder private func headerControls(compact: Bool) -> some View {
-        ProgressButton(insights: insights, compact: compact)
-        QueueBadgeButton(pending: pending, compact: compact)
-        // Two separate controls (S07-A32), right of the queue (S07-A36).
+        ProgressButton(gallery: store, compact: compact)
         filtersMenu
         sortMenu
+        QueueBadgeButton(pending: pending, compact: compact)
         if store.isLimited {
             Button {
                 store.manageSelection()
@@ -169,15 +173,18 @@ struct GalleryView: View {
                 }
             }
         } label: {
-            Label(
-                "gallery.filters",
-                systemImage: filtersActive
-                    ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"
-            )
-            .labelStyle(.iconOnly)
-            .frame(minWidth: 44, minHeight: 44)
+            // Icon only (S07-A58): the menu marks the active options; a non-default filter fills and tints the icon.
+            Image(systemName: filtersActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                .font(.title3.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
-        .foregroundColor(palette.accentAlt)
+        .foregroundColor(filtersActive ? palette.accent : palette.accentAlt)
+        .accessibilityLabel(Text("gallery.filters"))
+        .accessibilityAddTraits(filtersActive ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer {
+            Label("gallery.filters", systemImage: "line.3.horizontal.decrease.circle")
+        }
         .accessibilityIdentifier("gallery.filters")
         .accessibilityValue(Text(filtersValue))
     }
@@ -186,12 +193,12 @@ struct GalleryView: View {
 
     /// "Screenshots, By Similarity" and so on, for VoiceOver and UI tests.
     private var filtersValue: String {
-        var parts = [NSLocalizedString(store.presentation.media.titleKey, comment: "Media type")]
+        var parts = [L10n.string(store.presentation.media.titleKey)]
         if store.presentation.media == .screenshots {
-            parts.append(NSLocalizedString(store.presentation.grouping.titleKey, comment: "Grouping"))
+            parts.append(L10n.string(store.presentation.grouping.titleKey))
         }
         if store.filter == .unavailable {
-            parts.append(NSLocalizedString("filters.availability.unavailable", comment: "Availability"))
+            parts.append(L10n.string("filters.availability.unavailable"))
         }
         return parts.joined(separator: ", ")
     }
@@ -203,7 +210,6 @@ struct GalleryView: View {
     private var sortMenu: some View {
         Menu {
             // Photo sort in the flat grid, group sort while grouped (S07-A32); each remembered on its own.
-            // After Queueing stays its own section.
             if store.isGrouped {
                 Section("sort.groupHeader") {
                     ForEach(GroupOrder.allCases, id: \.self) { order in
@@ -227,28 +233,28 @@ struct GalleryView: View {
                     }
                 }
             }
-            Section("settings.afterQueue") {
-                ForEach(AdvanceDirection.allCases, id: \.self) { direction in
-                    Button {
-                        actions.setAdvanceDirection(direction)
-                    } label: {
-                        if direction == actions.advanceDirection {
-                            Label(LocalizedStringKey(direction.titleKey), systemImage: "checkmark")
-                        } else {
-                            Text(LocalizedStringKey(direction.titleKey))
-                        }
-                    }
-                    .accessibilityIdentifier("afterQueue.\(direction.rawValue)")
+            // After Queueing moved to Settings (S07-A40).
+        } label: {
+            // While a slow sort is arranged, a small inline loader takes the glyph's place; the grid stays (S07-A69).
+            ZStack {
+                if store.isSorting {
+                    ProgressView()
+                        .tint(palette.accent)
+                        .accessibilityIdentifier("gallery.sorting")
+                } else {
+                    Label("gallery.sort", systemImage: "arrow.up.arrow.down")
+                        .labelStyle(.iconOnly)
+                        .font(.title3.weight(.semibold))
                 }
             }
-        } label: {
-            Label("gallery.sort", systemImage: "arrow.up.arrow.down")
-                .labelStyle(.iconOnly)
-                .frame(minWidth: 44, minHeight: 44)
+            .frame(width: 44, height: 44)
         }
         .foregroundColor(palette.accent)
+        .accessibilityLabel(Text("gallery.sort"))
         .accessibilityIdentifier("gallery.sort")
-        .accessibilityValue(Text(LocalizedStringKey(sortValueKey)))
+        .accessibilityValue(
+            store.isSorting
+                ? Text("gallery.sorting") : Text(LocalizedStringKey(sortValueKey)))
     }
 
     @ViewBuilder private var content: some View {
@@ -325,7 +331,7 @@ struct GalleryView: View {
     }
 
     /// Size captions belong to the flat Largest First view only.
-    private var showsSizes: Bool { store.sort == .largestFirst && !store.isGrouped }
+    private var showsSizes: Bool { store.sort.usesSizes && !store.isGrouped }
 
     /// By Similarity is comparing screenshots (S07-A35): they show flat meanwhile.
     @ViewBuilder private var similarityStatus: some View {
@@ -429,6 +435,8 @@ struct GalleryView: View {
 
 /// One square thumbnail. Requests on appear and cancels on disappear; never downloads.
 struct ThumbnailCell: View {
+    /// Redraws with the chosen language (S07-A60).
+    @Environment(\.locale) private var locale
     @Environment(\.palette) private var palette
     @ObservedObject var store: GalleryStore
     let id: AssetID
@@ -491,7 +499,7 @@ struct ThumbnailCell: View {
     static func sizeText(_ estimate: ByteEstimate?) -> String? {
         switch estimate {
         case let .known(bytes)?: return ByteText.text(bytes)
-        case .unknown?: return NSLocalizedString("thumbnail.size.unknown", comment: "Unknown size")
+        case .unknown?: return L10n.string("thumbnail.size.unknown")
         case nil: return nil
         }
     }
@@ -595,12 +603,15 @@ extension DisplayOrder {
         case .newestFirst: return "sort.newest"
         case .oldestFirst: return "sort.oldest"
         case .largestFirst: return "sort.largest"
+        case .smallestFirst: return "sort.smallest"
         }
     }
 }
 
 /// A group's section header (S07-A33): its kind or date and time range, and how many screenshots it holds.
 struct GroupHeader: View {
+    /// Redraws with the chosen language (S07-A60).
+    @Environment(\.locale) private var locale
     let group: AssetGroup
     @Environment(\.palette) private var palette
 
@@ -627,11 +638,11 @@ struct GroupHeader: View {
 
     private var title: String {
         switch group.kind {
-        case .similar: return NSLocalizedString("gallery.group.similar", comment: "Similar group")
-        case .notCompared: return NSLocalizedString("gallery.group.notCompared", comment: "Not compared")
+        case .similar: return L10n.string("gallery.group.similar")
+        case .notCompared: return L10n.string("gallery.group.notCompared")
         case .session:
             guard let oldest = group.oldest, let newest = group.newest else {
-                return NSLocalizedString("gallery.group.undated", comment: "No date")
+                return L10n.string("gallery.group.undated")
             }
             return Self.formatter.string(from: oldest, to: newest)
         }

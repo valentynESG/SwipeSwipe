@@ -62,6 +62,9 @@ final class RefinementUITests: XCTestCase {
         XCTAssertTrue(app.buttons["menu.settings"].exists)
         XCTAssertFalse(app.buttons["menu.analytics"].exists, "Analytics moved into Profile (S07-A37)")
         app.buttons["menu.settings"].tap()
+        // Colors are on Settings › Appearance (S07-A49).
+        XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 5))
+        app.buttons["settings.appearance"].tap()
         let nearBlack = app.buttons["settings.swatch.nearBlack"]
         XCTAssertTrue(nearBlack.waitForExistence(timeout: 10))
         XCTAssertFalse(element(app, "menu.drawer").exists, "the drawer closed")
@@ -73,7 +76,7 @@ final class RefinementUITests: XCTestCase {
         XCTAssertTrue(element(app, "settings.background.custom").exists, "custom color picker")
         app.buttons["settings.swatch.forest"].tap()
         XCTAssertTrue(app.buttons["settings.swatch.forest"].isSelected)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.backToGallery()
         XCTAssertTrue(menu.waitForExistence(timeout: 10), "back on the grid")
         if let markerY {
             XCTAssertEqual(marker.frame.minY, markerY, accuracy: 1, "same scroll position")
@@ -88,8 +91,10 @@ final class RefinementUITests: XCTestCase {
         app.terminate()
         app = launch(reset: false)
         XCTAssertTrue(app.buttons["gallery.menu"].waitForExistence(timeout: 10))
-        app.buttons["gallery.menu"].tap()
+        app.openMenu()
         app.buttons["menu.settings"].tap()
+        XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 10))
+        app.buttons["settings.appearance"].tap()
         XCTAssertTrue(app.buttons["settings.swatch.forest"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["settings.swatch.forest"].isSelected, "saved across restarts")
     }
@@ -102,8 +107,8 @@ final class RefinementUITests: XCTestCase {
         XCTAssertTrue(sort.waitForExistence(timeout: 10))
         sort.tap()
         XCTAssertTrue(app.staticTexts["Sorting"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["After Queueing"].exists)
-        for id in ["sort.newest", "sort.oldest", "sort.largest", "afterQueue.next", "afterQueue.previous"] {
+        XCTAssertFalse(app.staticTexts["After Queueing"].exists, "moved to Settings (S07-A40)")
+        for id in ["sort.newest", "sort.oldest", "sort.largest", "sort.smallest"] {
             XCTAssertTrue(app.buttons[id].exists, id)
         }
         app.buttons["sort.newest"].tap()
@@ -283,10 +288,10 @@ final class RefinementUITests: XCTestCase {
         waitForLabel(delete, "Delete Selected (1)")
         delete.tap()
         XCTAssertTrue(app.staticTexts["queue.deletedMessage"].waitForExistence(timeout: 10))
-        app.buttons["queue.done"].tap()
+        app.buttons["queue.close"].tap()
         app.buttons["viewer.close"].tap()
 
-        app.buttons["gallery.menu"].tap()
+        app.openMenu()
         app.buttons["menu.profile"].tap()
         app.buttons["profile.analytics"].tap()
         let deleted = element(app, "analytics.deleted")
@@ -308,12 +313,12 @@ final class RefinementUITests: XCTestCase {
     // stays reachable. (The 23,117-photo and 100+ queue cases are owner device checks.)
     func testUIS07A09_headerKeepsCountsOnOneLine() {
         let app = launch()
-        let progress = app.buttons["progress.button"]
+        let progress = element(app, "progress.button")
         XCTAssertTrue(progress.waitForExistence(timeout: 10))
         let menu = app.buttons["gallery.menu"]
         XCTAssertEqual(progress.frame.midY, menu.frame.midY, accuracy: 2, "one row")
         XCTAssertLessThan(progress.frame.height, 60, "the count did not wrap")
-        XCTAssertEqual(progress.label, "Progress: 240 photos left to review", "VoiceOver reads the exact count")
+        XCTAssertEqual(progress.label, "240 photos in this view", "VoiceOver reads the exact count (S07-A63)")
         let photo = open(app, index: 0)
         app.buttons["action.queue"].tap()
         waitForValue(photo, prefix: "2 of 240")
@@ -389,9 +394,9 @@ final class RefinementUITests: XCTestCase {
         element(app, "gallery.menu").tap()
         element(app, "menu.help").tap()
         element(app, "help.showGuide").tap()
-        XCTAssertTrue(element(app, "gallery.menu").waitForExistence(timeout: 5), "back on the grid")
-        _ = open(app, index: 4)
+        // The first photo of the gallery opens at once with the guide (S07-A53).
         XCTAssertTrue(gotIt.waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "viewer.image").exists)
     }
 
     // UI-S07-A16 to A18: Help is third in the menu; the practice runs the six steps with real gestures on
@@ -489,15 +494,25 @@ final class RefinementUITests: XCTestCase {
         XCTAssertEqual(trash.label, "Queue for deletion")
     }
 
-    // UI-S07-A25 / A27: the hint text toggle is On by default, turns off, and stays off after a relaunch;
-    // each color row has six swatches on one line with names.
+    // UI-S07-A25 / A27 / A61: the hint text toggle is in Help › Swipe Hints, On by default, turns off, and stays
+    // off after a relaunch; each color row has six swatches on one line with names.
     func testUIS07A25_hintToggleSurvivesRelaunchAndColorRowsFitOneLine() {
         var app = launch()
-        app.buttons["gallery.menu"].tap()
-        app.buttons["menu.settings"].tap()
+        app.openMenu()
+        app.buttons["menu.help"].tap()
         let toggle = app.switches["settings.swipeHintText"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        XCTAssertEqual(toggle.label, "Show hint text")
+        XCTAssertTrue(app.staticTexts["Swipe Hints"].exists || app.staticTexts["SWIPE HINTS"].exists, "the section title")
         XCTAssertEqual(toggle.value as? String, "1", "On by default")
+        toggle.tap()
+        XCTAssertEqual(toggle.value as? String, "0")
+        // The colors stay one level down, on Settings › Appearance (S07-A49).
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.openMenu()
+        app.buttons["menu.settings"].tap()
+        XCTAssertFalse(app.switches["settings.swipeHintText"].exists, "no longer in Settings")
+        app.buttons["settings.appearance"].tap()
         for role in ["text", "favorite", "delete", "skip"] {
             let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "settings.swatch.\(role).")).element(boundBy: 0)
             app.swipeUp()
@@ -514,18 +529,17 @@ final class RefinementUITests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.swatch.delete.red"].isSelected)
         XCTAssertEqual(app.buttons["settings.swatch.delete.red"].label, "Red")
 
-        app.swipeDown()
-        app.swipeDown()
-        toggle.tap()
-        XCTAssertEqual(toggle.value as? String, "0")
-
         app.terminate()
         app = launch(reset: false)
         XCTAssertTrue(app.buttons["gallery.menu"].waitForExistence(timeout: 10))
-        app.buttons["gallery.menu"].tap()
-        app.buttons["menu.settings"].tap()
+        app.openMenu()
+        app.buttons["menu.help"].tap()
         XCTAssertTrue(app.switches["settings.swipeHintText"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.switches["settings.swipeHintText"].value as? String, "0", "kept after a relaunch")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.openMenu()
+        app.buttons["menu.settings"].tap()
+        app.buttons["settings.appearance"].tap()
         app.swipeUp()
         XCTAssertTrue(app.buttons["settings.swatch.delete.red"].isSelected, "the color is kept too")
     }
@@ -545,25 +559,25 @@ final class RefinementUITests: XCTestCase {
         XCTAssertEqual(app.buttons["gallery.sort"].value as? String, "Oldest First")
 
         func openProfile() {
-            app.buttons["gallery.menu"].tap()
+            app.openMenu()
             let item = app.buttons["menu.profile"]
             XCTAssertTrue(item.waitForExistence(timeout: 5))
             item.tap()
             XCTAssertTrue(element(app, "profile.screen").waitForExistence(timeout: 10))
         }
 
-        openProfile()
-        XCTAssertFalse(element(app, "profile.storage.total").exists, "nothing is read on opening")
-        app.buttons["profile.storage.start"].tap()
-        XCTAssertTrue(element(app, "profile.storage.total").waitForExistence(timeout: 20))
-        XCTAssertTrue(element(app, "profile.storage.screenshots").exists)
-        XCTAssertTrue(element(app, "profile.storage.other").exists)
-        XCTAssertTrue(element(app, "profile.storage.unknown").exists)
-        XCTAssertTrue(element(app, "profile.storage.total").label.contains("About"), "labelled an estimate")
-        XCTAssertGreaterThan(app.descendants(matching: .any).matching(identifier: "profile.largest.row").count, 0)
+        // Reset lives in Analytics (S07-A51); Profile has no storage estimate (S07-A50).
+        func openAnalytics() {
+            openProfile()
+            XCTAssertFalse(app.buttons["profile.storage.start"].exists, "no storage estimate")
+            XCTAssertTrue(app.buttons["profile.language"].exists)
+            app.buttons["profile.analytics"].tap()
+            XCTAssertTrue(element(app, "analytics.screen").waitForExistence(timeout: 10))
+        }
 
+        openAnalytics()
         // Cancel leaves everything as it was.
-        let reset = app.buttons["profile.reset"]
+        let reset = app.buttons["analytics.reset"]
         reset.swipeUpUntilHittable(in: app)
         reset.tap()
         let alert = app.alerts.firstMatch
@@ -571,13 +585,12 @@ final class RefinementUITests: XCTestCase {
         XCTAssertTrue(alert.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "deletion queue")).count > 0)
         alert.buttons["Cancel"].tap()
         XCTAssertFalse(alert.exists)
-        XCTAssertTrue(element(app, "profile.storage.total").exists, "the estimate is kept")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.backToGallery()
         XCTAssertTrue(badge.waitForExistence(timeout: 10), "the queue is kept")
         XCTAssertEqual(app.buttons["gallery.sort"].value as? String, "Oldest First", "the sort is kept")
 
         // Reset: back to the gallery with first-launch defaults.
-        openProfile()
+        openAnalytics()
         reset.swipeUpUntilHittable(in: app)
         reset.tap()
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
@@ -661,7 +674,7 @@ final class RefinementUITests: XCTestCase {
         let markerLabel = marker.label
         let markerY = marker.frame.minY
 
-        app.buttons["gallery.menu"].tap()
+        app.openMenu()
         let profile = app.buttons["menu.profile"]
         XCTAssertTrue(profile.waitForExistence(timeout: 5))
         XCTAssertLessThan(profile.frame.minY, app.buttons["menu.settings"].frame.minY, "Profile first")
@@ -672,8 +685,7 @@ final class RefinementUITests: XCTestCase {
 
         let analytics = app.buttons["profile.analytics"]
         XCTAssertTrue(analytics.waitForExistence(timeout: 5))
-        let reset = app.buttons["profile.reset"]
-        if reset.exists { XCTAssertLessThan(analytics.frame.minY, reset.frame.minY, "above Reset App Data") }
+        XCTAssertFalse(app.buttons["profile.reset"].exists, "Reset moved to Analytics (S07-A51)")
         analytics.tap()
         XCTAssertTrue(element(app, "analytics.screen").waitForExistence(timeout: 10))
         XCTAssertTrue(element(app, "analytics.deleted").exists, "the existing Analytics data")
@@ -705,9 +717,12 @@ final class RefinementUITests: XCTestCase {
             XCTAssertTrue(badge.label.hasSuffix("120"), badge.label)
             let title = app.staticTexts[language == "uk" ? "Галерея" : "Gallery"]
             XCTAssertTrue(title.exists, "the renamed title")
+            // S07-A58: Progress, an icon-only Filters, Sort, then the trash with its count.
+            let filters = app.buttons["gallery.filters"]
+            XCTAssertEqual(filters.frame.width, 44, accuracy: 1, "\(language) Filters is icon-only")
+            XCTAssertEqual(filters.label, language == "uk" ? "Фільтри" : "Filters", "the VoiceOver label is kept")
             let ordered = [
-                menu, title, app.buttons["progress.button"], badge, app.buttons["gallery.filters"],
-                app.buttons["gallery.sort"],
+                menu, title, element(app, "progress.button"), filters, app.buttons["gallery.sort"], badge,
             ]
             let window = app.windows.firstMatch.frame
             for (index, control) in ordered.enumerated() {
@@ -724,6 +739,192 @@ final class RefinementUITests: XCTestCase {
             app.terminate()
         }
     }
+
+    // UI-S07-A60: English until chosen; Profile › Language switches to Ukrainian at once, without a restart, on
+    // every screen, and the choice survives a relaunch. Back to English the same way.
+    func testUIS07A60_languageSwitchesLiveAndPersists() {
+        var app = launch()
+        XCTAssertTrue(app.staticTexts["Gallery"].waitForExistence(timeout: 10), "English by default")
+        app.openMenu()
+        app.buttons["menu.profile"].tap()
+        let languageRow = app.buttons["profile.language"]
+        XCTAssertTrue(languageRow.waitForExistence(timeout: 5))
+        XCTAssertTrue(languageRow.label.contains("English"))
+        languageRow.tap()
+        let ukrainian = app.buttons["language.uk"]
+        XCTAssertTrue(ukrainian.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["language.en"].isSelected)
+        ukrainian.tap()
+        XCTAssertTrue(ukrainian.isSelected, "a checkmark beside the choice")
+        XCTAssertTrue(app.navigationBars["Мова"].waitForExistence(timeout: 5), "this page changes at once")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Профіль"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Галерея"].waitForExistence(timeout: 5), "the gallery too")
+        XCTAssertTrue(element(app, "progress.button").label.contains("фотограф"), "plural counts too")
+
+        app.terminate()
+        app = launch(reset: false)
+        XCTAssertTrue(app.staticTexts["Галерея"].waitForExistence(timeout: 10), "kept after a relaunch")
+        app.openMenu()
+        app.buttons["menu.settings"].tap()
+        XCTAssertTrue(app.staticTexts["Вибери, яке фото відкриється після позначення на видалення."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["afterQueue.next"].isSelected, "Next Photo by default")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        app.openMenu()
+        app.buttons["menu.profile"].tap()
+        app.buttons["profile.language"].tap()
+        app.buttons["language.en"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Gallery"].waitForExistence(timeout: 5))
+    }
+
+    private func launchQueued(_ count: Int) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-UITestScenario", "full", "-UITestResetState",
+            "-UITestQueueCount", String(count),
+        ]
+        app.launch()
+        return app
+    }
+
+    // UI-S07-A67: with 120 queued photos, Cancel unchecks every row (offscreen ones too), closes, keeps the queue
+    // and its count; reopening shows Delete Selected disabled at 0. Close keeps a checked row.
+    func testUIS07A67_cancelClearsEveryCheckboxAndCloseKeepsThem() {
+        let app = launchQueued(120)
+        let badge = app.buttons["queue.badge"]
+        XCTAssertTrue(badge.waitForExistence(timeout: 30))
+        badge.tap()
+        let delete = app.buttons["queue.deleteSelected"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 10))
+        expectation(for: NSPredicate(format: "label == %@", "Delete Selected (120)"), evaluatedWith: delete)
+        waitForExpectations(timeout: 20)
+        let cancel = app.buttons["queue.cancel"]
+        XCTAssertGreaterThan(cancel.frame.minX, delete.frame.maxX - 1, "Cancel is right of Delete Selected")
+        XCTAssertGreaterThan(delete.frame.width, cancel.frame.width, "Delete Selected stays primary")
+        cancel.tap()
+        XCTAssertFalse(delete.waitForExistence(timeout: 2), "the screen closed")
+        XCTAssertTrue(badge.label.hasSuffix("120"), "the queue keeps every photo")
+
+        badge.tap()
+        XCTAssertTrue(delete.waitForExistence(timeout: 10))
+        expectation(for: NSPredicate(format: "label == %@", "Delete Selected (0)"), evaluatedWith: delete)
+        waitForExpectations(timeout: 20)
+        XCTAssertFalse(delete.isEnabled)
+        let list = element(app, "queue.list")
+        for _ in 0..<12 { list.swipeUp() }
+        let boxes = app.buttons.matching(identifier: "queue.select")
+        XCTAssertEqual(boxes.element(boundBy: boxes.count - 1).value as? String, "Not selected", "offscreen rows too")
+
+        boxes.element(boundBy: 0).tap()
+        XCTAssertEqual(delete.label, "Delete Selected (1)")
+        app.buttons["queue.done"].tap()
+        badge.tap()
+        XCTAssertTrue(delete.waitForExistence(timeout: 10))
+        expectation(for: NSPredicate(format: "label == %@", "Delete Selected (1)"), evaluatedWith: delete)
+        waitForExpectations(timeout: 20)
+    }
+
+    // UI-S07-A68: rows show size and date, the preview toggles both checkbox states and returns, and the gallery
+    // icon opens that exact photo, in All Photos when the scope hides it.
+    func testUIS07A68_rowsPreviewAndGalleryShortcut() {
+        let app = launchQueued(12)
+        app.openMenu()
+        app.buttons["menu.settings"].tap()
+        app.segmentedControls.buttons["Latest"].tap()
+        let input = app.textFields["progress.scope.input"]
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap()
+        input.typeText("3")
+        app.buttons["progress.scope.apply"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.closeMenuIfOpen()
+
+        let badge = app.buttons["queue.badge"]
+        XCTAssertTrue(badge.waitForExistence(timeout: 10))
+        badge.tap()
+        let rows = app.descendants(matching: .any).matching(identifier: "queue.row")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "queue.size").waitForExistence(timeout: 10), "size instead of a title")
+        XCTAssertTrue(element(app, "queue.date").waitForExistence(timeout: 10), "date instead of a title")
+
+        let delete = app.buttons["queue.deleteSelected"]
+        expectation(for: NSPredicate(format: "label == %@", "Delete Selected (12)"), evaluatedWith: delete)
+        waitForExpectations(timeout: 20)
+        rows.element(boundBy: 0).descendants(matching: .any).matching(identifier: "gallery.thumbnail").firstMatch.tap()
+        var trash = app.buttons["queue.preview.trash"]
+        XCTAssertTrue(trash.waitForExistence(timeout: 10))
+        XCTAssertTrue(trash.isSelected, "filled while checked")
+        trash.tap()
+        XCTAssertTrue(delete.waitForExistence(timeout: 10))
+        XCTAssertEqual(delete.label, "Delete Selected (11)")
+        rows.element(boundBy: 0).descendants(matching: .any).matching(identifier: "gallery.thumbnail").firstMatch.tap()
+        trash = app.buttons["queue.preview.trash"]
+        XCTAssertTrue(trash.waitForExistence(timeout: 10))
+        XCTAssertFalse(trash.isSelected, "outlined while unchecked")
+        trash.tap()
+        XCTAssertTrue(delete.waitForExistence(timeout: 10))
+        XCTAssertEqual(delete.label, "Delete Selected (12)")
+
+        // Row 11 (photo 11) is outside Latest 3: All Photos opens on it.
+        let list = element(app, "queue.list")
+        list.swipeUp()
+        let shortcuts = app.buttons.matching(identifier: "queue.showInGallery")
+        shortcuts.element(boundBy: shortcuts.count - 2).tap()
+        let photo = element(app, "viewer.image")
+        XCTAssertTrue(photo.waitForExistence(timeout: 10))
+        expectation(for: NSPredicate(format: "value BEGINSWITH %@", "11 of 240"), evaluatedWith: photo)
+        waitForExpectations(timeout: 10)
+        XCTAssertTrue(badge.label.hasSuffix("12"), "the queue is kept")
+    }
+
+    // UI-S07-A65: Back from a drawer page returns to the gallery at its scroll position with the drawer open;
+    // nested pages go back one level first.
+    func testUIS07A65_backFromADrawerPageReturnsToTheOpenDrawer() {
+        let app = launch()
+        let grid = element(app, "gallery.grid")
+        XCTAssertTrue(grid.waitForExistence(timeout: 10))
+        grid.swipeUp()
+        grid.swipeUp()
+        let firstShown = app.descendants(matching: .any).matching(identifier: "gallery.thumbnail").firstMatch.label
+
+        app.openMenu()
+        app.buttons["menu.settings"].tap()
+        app.buttons["settings.appearance"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(element(app, "settings.screen").waitForExistence(timeout: 5), "Appearance → Settings")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 5), "the drawer is open again")
+        XCTAssertTrue(app.buttons["menu.settings"].isHittable)
+
+        app.buttons["menu.profile"].tap()
+        app.buttons["profile.analytics"].tap()
+        XCTAssertTrue(element(app, "analytics.screen").waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(element(app, "profile.screen").waitForExistence(timeout: 5), "Analytics → Profile")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["menu.profile"].waitForExistence(timeout: 5), "then the open drawer")
+        XCTAssertEqual(
+            app.descendants(matching: .any).matching(identifier: "gallery.thumbnail").firstMatch.label, firstShown,
+            "the gallery kept its scroll position")
+    }
+
+    // UI-S07-A66: the metadata row sits above the photo, and there is no button to open Apple Photos.
+    func testUIS07A66_metadataAboveThePhotoWithoutTheGridButton() {
+        let app = launch()
+        let photo = open(app, index: 0)
+        let size = element(app, "viewer.size")
+        XCTAssertTrue(size.waitForExistence(timeout: 10))
+        XCTAssertLessThanOrEqual(size.frame.maxY, photo.frame.minY + 1, "above the photo")
+        XCTAssertLessThanOrEqual(element(app, "viewer.date").frame.maxY, photo.frame.minY + 1)
+        XCTAssertLessThan(size.frame.minX, element(app, "viewer.date").frame.minX, "size left, date right")
+        XCTAssertFalse(app.buttons["viewer.grid"].exists, "no documented way to open Apple Photos")
+        app.buttons["viewer.close"].tap()
+        XCTAssertTrue(element(app, "gallery.grid").waitForExistence(timeout: 5), "Back returns to the Gallery")
+    }
 }
 
 private extension XCUIElement {
@@ -734,5 +935,34 @@ private extension XCUIElement {
             app.swipeUp()
             left -= 1
         }
+    }
+}
+
+/// Drawer navigation shared by the UI suites (S07-A65): Back from a page opened in the drawer leaves the drawer
+/// open over the gallery.
+extension XCUIApplication {
+    /// Opens the side menu unless Back already left it open.
+    func openMenu() {
+        if !buttons["menu.settings"].isHittable { buttons["gallery.menu"].tap() }
+        _ = buttons["menu.settings"].waitForExistence(timeout: 5)
+    }
+
+    /// Closes the drawer by tapping outside its panel, when it is open.
+    func closeMenuIfOpen() {
+        guard descendants(matching: .any)["menu.dismiss"].exists, buttons["menu.settings"].isHittable else { return }
+        coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        _ = buttons["gallery.menu"].waitForExistence(timeout: 5)
+    }
+
+    /// Goes back through every pushed page to the gallery and closes the drawer that Back reopens.
+    func backToGallery() {
+        var attempts = 4
+        while navigationBars.buttons.element(boundBy: 0).exists, !buttons["menu.settings"].isHittable,
+            !buttons["gallery.menu"].isHittable, attempts > 0
+        {
+            navigationBars.buttons.element(boundBy: 0).tap()
+            attempts -= 1
+        }
+        closeMenuIfOpen()
     }
 }

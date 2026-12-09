@@ -158,40 +158,6 @@ enum CardMotion: Equatable, Sendable {
     }
 }
 
-/// Where a review action goes next (S03-A01, S03-A05). There is no wraparound and no session:
-/// the next unreviewed photo after the current one in the displayed order, or nothing.
-enum ReviewTraversal {
-    static func next(after id: AssetID, in assets: any AssetList, reviewed: Set<AssetID>) -> AssetID? {
-        guard let index = assets.index(of: id) else { return nil }
-        var candidate = index + 1
-        while candidate < assets.count {
-            let next = assets.id(at: candidate)
-            if !reviewed.contains(next) { return next }
-            candidate += 1
-        }
-        return nil
-    }
-
-    /// The nearest unreviewed photo before the current one in the displayed order (S04-A01, D04).
-    static func previous(before id: AssetID, in assets: any AssetList, reviewed: Set<AssetID>) -> AssetID? {
-        guard let index = assets.index(of: id) else { return nil }
-        var candidate = index - 1
-        while candidate >= 0 {
-            let previous = assets.id(at: candidate)
-            if !reviewed.contains(previous) { return previous }
-            candidate -= 1
-        }
-        return nil
-    }
-
-    static func hasUnreviewed(in assets: any AssetList, reviewed: Set<AssetID>) -> Bool {
-        guard reviewed.count < assets.count else {
-            return (0..<assets.count).contains { !reviewed.contains(assets.id(at: $0)) }
-        }
-        return true
-    }
-}
-
 // MARK: Ports
 
 /// The favorite flag as Photos reports it now.

@@ -74,7 +74,7 @@
 "review.endReached" = "No unreviewed photos follow in this order. Earlier photos are still unreviewed.";
 
 /* S04: deletion queue */
-"queue.title" = "Queued for Deletion";
+"queue.title" = "Selected for Deletion";
 "queue.badge" = "Queued for deletion: %@";
 "queue.queued" = "Queued for deletion";
 "queue.done" = "Done";
@@ -100,8 +100,8 @@
 "queue.error.failed" = "Photos didn't delete the photos. Nothing was deleted.";
 "queue.error.resultNotSaved" = "Photos deleted the photos, but Swipe Swipe couldn't record it yet. Try Again saves it here without asking Photos again.";
 "settings.afterQueue" = "After Queueing";
-"settings.afterQueue.previous" = "Go to Previous Photo";
-"settings.afterQueue.next" = "Go to Next Photo";
+"settings.afterQueue.previous" = "Previous Photo";
+"settings.afterQueue.next" = "Next Photo";
 "storage.migrationFailed" = "Swipe Swipe couldn't update its saved progress for this version. Your saved data is kept unchanged, but new progress isn't saved until this works.";
 
 /* Largest first and size estimates (S05-A02). */
@@ -215,7 +215,7 @@
 "menu.help" = "Help";
 "help.practice" = "Practice gestures";
 "help.showGuide" = "Show gesture guide";
-"help.footer" = "Practice uses demo photos and never changes your library, Favorites or deletion queue. The gesture guide appears the next time you open a photo.";
+"help.footer" = "Practice uses demo photos and never changes your library, Favorites or deletion queue. Show gesture guide opens the first photo of the gallery with the guide.";
 "access.help" = "Practice gestures";
 "practice.done" = "Done";
 "practice.progress" = "Step %d of %d";
@@ -274,3 +274,26 @@
 "gallery.group.similar" = "Similar";
 "gallery.group.notCompared" = "Not compared";
 "gallery.group.undated" = "No date";
+"viewer.grid" = "Gallery Grid";
+"viewer.size.unknown" = "Unknown size";
+"action.error.unqueueNotSaved" = "Favorite saved, but the photo is still in the deletion queue. Try again to take it out.";
+"sort.smallest" = "Smallest First";
+"settings.appearance" = "Appearance";
+"profile.language" = "Language";
+"profile.language.footer" = "The app's text, dates, numbers and sizes use this language. The Photos access prompt follows your iPhone's language.";
+"analytics.reset" = "Reset";
+"menu.poweredBy" = "Powered by";
+"menu.poweredBy.hint" = "Opens easysoftgroup.com in your browser.";
+"queue.close" = "Close";
+"queue.cancel" = "Cancel";
+
+/* S07 r15 */
+"settings.afterMarking" = "Photo After Marking";
+"settings.afterMarking.subtitle" = "Choose which photo opens after you mark one for deletion.";
+"help.swipeHints" = "Swipe Hints";
+"help.swipeHints.toggle" = "Show hint text";
+
+/* S07 r16 */
+"gallery.sorting" = "Sorting…";
+"queue.showInGallery" = "Show in Gallery";
+"queue.cancel.hint" = "Unchecks every photo in this batch and closes. The photos stay queued; nothing is deleted.";

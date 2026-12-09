@@ -90,8 +90,8 @@ final class ActionUITests: XCTestCase {
         XCTAssertFalse(app.buttons["action.favorite"].isEnabled)
     }
 
-    // UI-S03-A05: reviewing the last unreviewed photo returns to the grid with feedback.
-    func testUIS03A05_allReviewedReturnsToGrid() {
+    // UI-S07-A63 (amends UI-S03-A05): Skip on the last photo keeps it open, with no review notice.
+    func testUIS07A63_skipOnTheLastPhotoStays() {
         let app = launch("few")
         let photo = openFirst(app)
         waitForValue(photo, prefix: "1 of 3")
@@ -100,8 +100,8 @@ final class ActionUITests: XCTestCase {
         app.buttons["action.skip"].tap()
         waitForValue(photo, prefix: "3 of 3")
         app.buttons["action.skip"].tap()
-        XCTAssertTrue(app.staticTexts["review.notice"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["review.notice"].label, "All photos reviewed.")
-        XCTAssertTrue(app.descendants(matching: .any)["gallery.grid"].exists)
+        waitForValue(photo, prefix: "3 of 3")
+        XCTAssertTrue(photo.exists, "the viewer stays on the last photo")
+        XCTAssertFalse(app.staticTexts["review.notice"].exists)
     }
 }

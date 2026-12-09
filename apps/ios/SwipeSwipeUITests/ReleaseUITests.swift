@@ -85,7 +85,7 @@ final class ReleaseUITests: XCTestCase {
     // target, thumbnails are named, and the actions still work.
     func testUIS06A02_largestTextKeepsCoreControlsNamedAndUsable() {
         let app = launch(Self.largestText)
-        assertNamedTarget(app.buttons["progress.button"], "progress")
+        assertNamedTarget(element(app, "progress.button"), "photo count")
         assertNamedTarget(app.buttons["gallery.sort"], "sort")
         let thumbnail = app.descendants(matching: .any).matching(identifier: "gallery.thumbnail").element(boundBy: 0)
         XCTAssertTrue(thumbnail.waitForExistence(timeout: 10))
@@ -145,7 +145,7 @@ final class ReleaseUITests: XCTestCase {
         delete.tap()
         XCTAssertTrue(app.staticTexts["queue.deletedMessage"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["queue.deletedTotal"].exists, "totals moved to Settings and Progress (S07-A08)")
-        app.buttons["queue.done"].tap()
+        app.buttons["queue.close"].tap()
         app.buttons["viewer.close"].tap()
 
         // Filters › Availability lists the cloud-only photos; the full grid comes back (S07-A32).
@@ -158,10 +158,13 @@ final class ReleaseUITests: XCTestCase {
         app.buttons["filters.availability.all"].tap()
         XCTAssertTrue(element(app, "gallery.grid").waitForExistence(timeout: 10))
 
-        app.buttons["progress.button"].tap()
-        XCTAssertTrue(element(app, "progress.screen").waitForExistence(timeout: 10))
-        XCTAssertEqual(element(app, "progress.deleted").label, "1")
-        app.buttons["progress.done"].tap()
+        // Totals are in Profile › Analytics (S07-A51); there is no Progress screen (S07-A63).
+        app.openMenu()
+        XCTAssertTrue(app.buttons["menu.profile"].waitForExistence(timeout: 5))
+        app.buttons["menu.profile"].tap()
+        app.buttons["profile.analytics"].tap()
+        XCTAssertTrue(element(app, "analytics.deleted").waitForExistence(timeout: 10))
+        XCTAssertEqual(element(app, "analytics.deleted").label, "1")
     }
 
     // UI-S06-A03 (simulator proxy): a 10,000-photo synthetic library. Records time to a usable grid,
@@ -231,23 +234,15 @@ final class ReleaseUITests: XCTestCase {
         waitForValue(photo, prefix: "3 of 240")
         app.buttons["queue.badge"].tap()
         XCTAssertTrue(app.buttons["queue.deleteSelected"].waitForExistence(timeout: 10))
-        app.buttons["queue.done"].tap()
+        app.buttons["queue.close"].tap()
         app.buttons["viewer.close"].tap()
 
-        app.buttons["progress.button"].tap()
-        XCTAssertTrue(element(app, "progress.screen").waitForExistence(timeout: 10))
-        XCTAssertEqual(element(app, "progress.reviewed").label, "1")
-        XCTAssertEqual(element(app, "progress.queued").label, "1")
-        XCTAssertTrue(app.buttons["progress.reviewAgain"].isEnabled)
-        app.buttons["progress.done"].tap()
+        XCTAssertEqual(app.buttons["queue.badge"].label, "Queued for deletion: 1")
 
         app.terminate()
         app = launch(reset: false)
         XCTAssertTrue(app.buttons["gallery.sort"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["queue.badge"].exists, "a fresh launch starts with an empty queue (S07-A12)")
-        app.buttons["progress.button"].tap()
-        XCTAssertTrue(element(app, "progress.screen").waitForExistence(timeout: 10))
-        XCTAssertEqual(element(app, "progress.reviewed").label, "1", "the skipped photo stays reviewed")
-        XCTAssertEqual(element(app, "progress.queued").label, "0")
+        XCTAssertEqual(element(app, "progress.button").label, "240 photos in this view", "no review progress")
     }
 }

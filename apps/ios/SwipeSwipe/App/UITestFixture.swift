@@ -71,11 +71,18 @@
                 store.saveGuide(GuideDismissals(guide: true, tapHint: true))
                 store.flushWrites()
             }
+            // English is the app default (S07-A60); a Ukrainian test run stands for a user who chose Ukrainian.
+            if let flag = arguments.firstIndex(of: "-AppleLanguages"), flag + 1 < arguments.count,
+                arguments[flag + 1].contains("uk"), store.status == .loaded, store.readLanguage() == nil
+            {
+                store.saveLanguageCode(AppLanguage.ukrainian.rawValue)
+                store.flushWrites()
+            }
             let root = AppComposition.makeRoot(
                 authorizer: authorizer, source: library, loader: library, system: FixtureSystem(library: library),
                 state: store, mutator: library, reviews: store, queue: store, deletion: library, health: health,
                 feedback: SystemActionFeedback(), appearance: store, guides: store, estimator: library,
-                resetter: store)
+                resetter: store, languages: store)
             // `-UITestQueueCount N` queues the first N synthetic photos after the cold-start clear, for the
             // header layout check with a three-digit queue (S07-A36).
             if let flag = arguments.firstIndex(of: "-UITestQueueCount"), flag + 1 < arguments.count,
@@ -218,7 +225,7 @@
         private func publish(invalidated: Set<AssetID>?) {
             generation += 1
             var sizes: [AssetID: ByteEstimate] = [:]
-            if order == .largestFirst {
+            if order.usesSizes {
                 for entry in LibraryArrangement.scoped(entries, scope: scope) { sizes[entry.id] = Self.estimate(entry.id) }
             }
             // The Favorite flag is read with each snapshot, as PhotoKit does (S07-A11).
@@ -242,6 +249,14 @@
             snapshot.availableCount = entries.count
             snapshot.sizes = sizes
             sink?(snapshot)
+        }
+
+        func creationDates(_ ids: [AssetID]) async -> [AssetID: Date] {
+            var dates: [AssetID: Date] = [:]
+            for entry in entries where ids.contains(entry.id) {
+                if let date = entry.date { dates[entry.id] = date }
+            }
+            return dates
         }
 
         func byteEstimates(_ ids: [AssetID]) async -> [AssetID: Int64] {
